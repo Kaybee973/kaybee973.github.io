@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kabiru Eweje | Data Engineer</title>
+  <meta name="description" content="Kabiru Eweje, a Data Engineer in Lagos, Nigeria. Explore work in batch ingestion, data quality, and PostgreSQL.">
+  <meta name="theme-color" content="#101311">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kabiru Eweje | Data Engineer">
+  <meta property="og:description" content="Projects in batch ingestion, data quality, and PostgreSQL.">
+  <link rel="stylesheet" href="./portfolio.css">
+  <link rel="icon" href="./favicon.png" type="image/png">
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Kabiru Eweje, home"><span class="brand-mark" aria-hidden="true">KE</span><span>Kabiru Eweje</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a class="nav-contact" href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Kabiru Eweje <span aria-hidden="true">/</span> Data Engineer</p>
+          <h1 id="hero-title">Data you can<br><em>build on.</em></h1>
+          <p class="hero-description">I build workflows that collect and validate data, and write SQL that makes it easier to use.</p>
+          <div class="actions">
+            <a class="button button-primary" href="#work">Explore my work</a>
+            <a class="button button-outline" href="https://github.com/Kaybee973">GitHub</a>
+          </div>
+        </div>
+
+        <figure class="pipeline">
+          <figcaption class="pipeline-caption">
+            <span>Pipeline spotlight</span>
+            <a href="#stellar">Stellar TOML Lint</a>
+          </figcaption>
+          <ol class="flow">
+            <li>
+              <span class="flow-icon icon-input" aria-hidden="true"><i></i><i></i><i></i></span>
+              <div><strong>Collect</strong><span>10 public configuration sources</span></div>
+              <span class="node-tag">HTTP</span>
+            </li>
+            <li>
+              <span class="flow-icon icon-check" aria-hidden="true"></span>
+              <div><strong>Validate</strong><span>Apply configuration rules</span></div>
+              <span class="node-tag">TOML</span>
+            </li>
+            <li>
+              <span class="flow-icon icon-diff" aria-hidden="true"><i></i><i></i><i></i></span>
+              <div><strong>Compare</strong><span>Flag changes against saved results</span></div>
+              <span class="node-tag">JSON</span>
+            </li>
+          </ol>
+          <div class="pipeline-footer"><span class="schedule-icon" aria-hidden="true"></span> Runs weekly with GitHub Actions</div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="work shell" id="work" aria-labelledby="work-title">
+      <div class="section-heading">
+        <h2 id="work-title">Selected work<span>.</span></h2>
+        <p>Data ingestion, validation, and access.</p>
+      </div>
+
+      <article class="project project-featured" id="stellar" aria-labelledby="stellar-title">
+        <div class="project-content">
+          <p class="eyebrow">Batch ingestion &amp; data quality</p>
+          <h3 id="stellar-title">Stellar TOML Lint</h3>
+          <p>I built a regression workflow that fetches public configuration files, validates their contents, and compares the results against versioned JSON. If a source is unavailable, it can use a cached copy. The reports show whether a difference came from the source file or the validator.</p>
+          <ul class="tags" aria-label="Technologies"><li>TypeScript</li><li>GitHub Actions</li><li>Regression testing</li></ul>
+          <a class="text-link" href="https://github.com/anchor-tools/stellar-toml-lint">View Stellar TOML Lint on GitHub</a>
+        </div>
+        <div class="project-stat">
+          <span class="stat-network" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <strong>10</strong>
+          <span>public data sources</span>
+        </div>
+      </article>
+
+      <div class="project-grid">
+        <article class="project" aria-labelledby="sorolens-title">
+          <div class="project-content">
+            <p class="eyebrow">Querying &amp; data access</p>
+            <h3 id="sorolens-title">Sorolens</h3>
+            <p>I built the PostgreSQL query layer for a transaction explorer. Users can filter indexed records by contract, network, status, or date. I added cursor pagination and tests for filtering and pagination.</p>
+            <ul class="tags" aria-label="Technologies"><li>PostgreSQL</li><li>Go</li><li>REST API</li></ul>
+            <a class="text-link" href="https://github.com/sorolens/sorolens">View Sorolens on GitHub</a>
+          </div>
+        </article>
+
+        <article class="project" aria-labelledby="taskflow-title">
+          <div class="project-content">
+            <p class="eyebrow">Database design &amp; reliability</p>
+            <h3 id="taskflow-title">TaskFlow</h3>
+            <p>I designed a PostgreSQL schema and a composite index for task lookups by project and creation time. I added structured logs and Docker health checks to make service failures easier to diagnose.</p>
+            <ul class="tags" aria-label="Technologies"><li>PostgreSQL</li><li>Docker</li><li>JSON logging</li></ul>
+            <a class="text-link" href="https://github.com/Kaybee973/Task-Flow">View TaskFlow on GitHub</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="about shell" id="about" aria-labelledby="about-title">
+      <div>
+        <h2 id="about-title">About me<span>.</span></h2>
+        <p>I’m a data engineer based in Lagos, Nigeria. My work spans collecting data, checking it for changes, and making it accessible through databases and APIs. I’m studying how to build reliable data pipelines for analytics and machine learning.</p>
+      </div>
+      <div class="about-details">
+        <div>
+          <h3>Tools I work with</h3>
+          <ul class="tags" aria-label="Technical skills"><li>Python</li><li>SQL</li><li>PostgreSQL</li><li>SQLite</li><li>Go</li><li>TypeScript</li><li>GitHub Actions</li><li>Docker</li></ul>
+        </div>
+        <div>
+          <h3>Education</h3>
+          <p>B.Sc.Ed. in Business Education<br>University of Lagos, 2025</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <div class="shell contact-inner">
+        <div>
+          <h2 id="contact-title">Let’s connect<span>.</span></h2>
+          <p>Get in touch about data engineering roles and projects.</p>
+        </div>
+        <div class="actions">
+          <a class="button button-primary" href="https://www.linkedin.com/in/kabiru-eweje-196849274/">Connect on LinkedIn</a>
+          <a class="button button-outline" href="https://github.com/Kaybee973">GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>Kabiru Eweje</span>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>
