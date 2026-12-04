@@ -1,7 +1,8 @@
 (function program() {
   "use strict";
   const units = window.COURSE_UNITS || [];
-  const practice = window.AI_ML_PRACTICE || [];
+  const originalPractice = window.AI_ML_PRACTICE || [];
+  const practice = [...originalPractice, ...(window.FOCUSED_PRACTICE || [])];
   const page = document.querySelector("#page");
   const navigation = document.querySelector("#course-navigation");
   const sidebar = document.querySelector("#sidebar");
@@ -11,7 +12,7 @@
   const phases = [
     { id: "foundations", title: "Software foundations", icon: "Py", description: "Start with the terminal, Python, databases, and HTTP." },
     { id: "ml", title: "AI & machine learning", icon: "ML", description: "Train and evaluate models, then explain how neural networks learn." },
-    { id: "models", title: "Working with models", icon: "AI", description: "Build structured responses, retrieval, and repeatable evaluations." },
+    { id: "models", title: "Working with models", icon: "AI", description: "Build structured responses, retrieval-augmented generation (RAG), and repeatable evaluations." },
     { id: "systems", title: "Agent engineering", icon: "QA", description: "Give an agent tools and test the rules that govern its actions." }
   ];
   const tabs = [["notes", "Notes"], ["lab", "Lab"], ["practice", "Exercises"], ["quiz", "Assessment"]];
@@ -298,7 +299,9 @@
   }
 
   function examQuestions(exam) {
-    return practice.filter((question) => exam.topic === "All topics" || question.topic === exam.topic);
+    // Earlier attempts saved answers by position without recording the question count.
+    const bank = practice.slice(0, exam.questionCount ?? originalPractice.length);
+    return exam.topic === "All topics" ? bank : bank.filter((question) => question.topic === exam.topic);
   }
 
   function formatClock(deadline) {
@@ -319,7 +322,7 @@
     const leaveBlank = "Unanswered questions count as incorrect.";
     if (!exam) return `<div class="lesson-stack">
       <header class="lesson-heading"><p class="eyebrow">Assessment practice</p><h1>AI &amp; ML practice exam</h1>
-        <p class="lesson-summary">Practice explaining AI concepts, choosing models, reading metrics, and diagnosing failures. Review the rationale for each answer after submitting.</p>
+        <p class="lesson-summary">Practice AI concepts, machine learning, and retrieval-augmented generation (RAG). Review the rationale for each answer after submitting.</p>
       </header>
       <section class="lesson-body" aria-labelledby="exam-start-title"><h2 id="exam-start-title">Choose an assessment</h2>
         <form id="exam-start">
@@ -553,7 +556,7 @@
       const choice = new FormData(form).get("topic");
       const topic = examTopics.includes(choice) ? choice : "All topics";
       const now = Date.now();
-      state.exam = { mode, topic, startedAt: now, deadline: mode === "timed" ? now + 30 * 60 * 1000 : null, answers: {} };
+      state.exam = { mode, topic, startedAt: now, deadline: mode === "timed" ? now + 30 * 60 * 1000 : null, questionCount: practice.length, answers: {} };
       save();
       render();
       page.querySelector("input[data-question]")?.focus();

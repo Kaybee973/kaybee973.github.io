@@ -240,13 +240,14 @@ window.COURSE_UNITS.push({
 window.COURSE_UNITS.push({
   "id": "retrieval",
   "phase": "models",
-  "title": "Retrieval, grounding, and citations",
-  "summary": "Search a small knowledge base, rank evidence, and answer only when the retrieved text supports it.",
-  "minutes": 80,
+  "title": "Retrieval-augmented generation (RAG)",
+  "summary": "Trace a RAG answer from document indexing to citations. Compare search methods and diagnose retrieval and grounding failures.",
+  "minutes": 95,
   "objectives": [
-    "Explain indexing, chunks, ranking, and grounding.",
+    "Explain what RAG does at indexing time and at question time.",
     "Build and test a deterministic keyword retrieval baseline.",
-    "Distinguish retrieval quality from answer quality."
+    "Compare keyword search, embedding search, hybrid search, and reranking.",
+    "Measure retrieval quality and check answer grounding separately."
   ],
   "sections": [
     {
@@ -262,6 +263,10 @@ window.COURSE_UNITS.push({
       "body": "<p>A lexical search works well for exact account IDs, product names, or quoted phrases. It may miss a paraphrase such as <em>forgot my credentials</em> when the source says <em>reset your password</em>. An <strong>embedding</strong> represents a piece of text with numbers. You can compare a query’s embedding with passage embeddings to rank passages whose meanings may be related.</p><p>Compare lexical search and embedding search on the same set of representative questions before choosing between them. A hybrid approach can retain exact identifiers and recover paraphrases. Embeddings add indexing and lookup work, and a high similarity score still needs to be checked against the question and source text.</p><p>Experiment with chunk size. A paragraph is often a starting point. A chunk with only half of a rule may miss a condition from the next paragraph. A huge chunk may mix several policies. Keep headings or source metadata with each chunk, add overlap only when it helps verified cases, and reindex when source content changes.</p>"
     },
     {
+      "title": "Index, retrieve, rerank, and answer",
+      "body": "<p>At indexing time, a team splits the support guide into passages with source IDs, headings, and versions, then indexes their text or embeds and stores their vectors. At question time, it searches the current index, chooses evidence within the context budget, and supplies it to the model along with the question. RAG can reflect a changed policy after the affected passages are updated in the index. Fine-tuning adapts model weights and can help with behavior or format.</p><p>BM25 is a common lexical ranking method. Dense retrieval ranks passages by similarity between query and passage embeddings. A hybrid system can merge both result lists with <strong>reciprocal rank fusion</strong>, which combines rank positions across lists. A <strong>reranker</strong> then scores a smaller candidate set using the question and each passage together. It can promote a relevant candidate that was ranked too low. A passage missing from the candidates requires a retrieval change. Measure the extra latency against the gain in relevant evidence.</p><p>For “How long are CSV exports available?”, the index should supply the Reports passage and its ID, <code>DATA-01</code>. The model can answer “30 days” with that citation. If search returns billing receipts, investigate retrieval. If the Reports passage reaches the model and it answers “90 days”, investigate the answer step. If the question asks which personal fields a CSV contains, the passage gives too little evidence and the answer step should say so.</p>"
+    },
+    {
       "title": "Ground answers and evaluate citations",
       "body": "<p>A grounded answer makes claims supported by the supplied source. A citation needs to identify the passage that supports the claim. A citation ID appearing in the context is a useful structural check. Reading the passage is how you verify the claim itself. When evidence is missing or contradictory, design an explicit insufficient-evidence outcome.</p><p>Use a question with known relevant chunks to evaluate retrieval. If the top three results contain two relevant chunks, <strong>precision at 3</strong> is 2 &divide; 3. If there were four relevant chunks overall, <strong>recall at 3</strong> is 2 &divide; 4. Track questions with no relevant source separately as abstention cases. You can have high retrieval recall and still give a bad answer if the generation step misunderstands the evidence.</p><p>The lab quotes a passage verbatim with its ID. It is an offline stand-in for the answer step. Once ranking works, you can optionally send the same evidence to a model and validate its answer and source IDs on the same cases.</p>"
     }
@@ -273,11 +278,13 @@ window.COURSE_UNITS.push({
       "Implement <code>tokens</code> using <code>casefold</code>, <code>re.findall</code>, and set subtraction to remove stop words.",
       "For each source, compute the size of the intersection between the query terms and source terms. Keep positive scores and sort by score descending, then source ID ascending.",
       "Implement <code>answer</code> to return text plus a citation when one passage ranks first. If no passage matches or the best score ties, return <code>NO_ANSWER</code> and an empty list.",
-      "Run <code>python retrieval.py</code>. Update a source or add one synonym case, then document whether its ranking changed."
+      "Run <code>python retrieval.py</code>. Update a source or add one synonym case, then document whether its ranking changed.",
+      "Inspect the top two hits from <code>rank(\"reports page\", DOCS)[:2]</code>. For this test, label <code>DATA-01</code> as the only relevant passage. Calculate precision and recall for the first one and two hits.",
+      "Use <code>DATA-01</code> as the evidence for two questions. Answer how long an export is available and cite the source. For a question about which personal fields it contains, write the insufficient-evidence response you would expect from the answer step."
     ],
     "starter": "import re\n\nDOCS = [\n    {\"id\": \"BILL-01\", \"text\": \"Download receipts from Billing History. Select a payment to save a PDF receipt.\"},\n    {\"id\": \"HELP-01\", \"text\": \"Reset your password from the sign-in page. Use the reset password email to choose a new password.\"},\n    {\"id\": \"DATA-01\", \"text\": \"Export activity reports as CSV from the Reports page. Downloads are available for 30 days.\"},\n    {\"id\": \"PLAN-01\", \"text\": \"Change your plan from Billing Settings. A plan downgrade takes effect on your next renewal date.\"},\n]\nSTOP = {\"a\", \"an\", \"and\", \"as\", \"can\", \"do\", \"for\", \"from\", \"how\", \"i\", \"my\", \"the\", \"to\", \"where\", \"your\"}\nNO_ANSWER = \"I don’t have enough matching evidence.\"\n\n\ndef tokens(text):\n    # TODO: return a set of lowercase word tokens, excluding STOP.\n    raise NotImplementedError\n\n\ndef rank(query, documents):\n    # TODO: return positive (score, doc) pairs, sorted by descending\n    # score and then ascending doc ID.\n    raise NotImplementedError\n\n\ndef answer(query, documents):\n    # TODO: abstain when nothing matches or the top two scores tie.\n    # Otherwise return (source text, list containing its document ID).\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    assert answer(\"reset password\", DOCS)[1] == [\"HELP-01\"]\n    assert answer(\"download receipts\", DOCS)[1] == [\"BILL-01\"]\n    assert answer(\"CSV reports\", DOCS)[1] == [\"DATA-01\"]\n    assert answer(\"pause my membership\", DOCS) == (NO_ANSWER, [])\n    assert answer(\"page\", DOCS) == (NO_ANSWER, [])\n    for question in [\"reset password\", \"pause my membership\"]:\n        print(question, \"->\", answer(question, DOCS))\n",
     "solution": "import re\n\nDOCS = [\n    {\"id\": \"BILL-01\", \"text\": \"Download receipts from Billing History. Select a payment to save a PDF receipt.\"},\n    {\"id\": \"HELP-01\", \"text\": \"Reset your password from the sign-in page. Use the reset password email to choose a new password.\"},\n    {\"id\": \"DATA-01\", \"text\": \"Export activity reports as CSV from the Reports page. Downloads are available for 30 days.\"},\n    {\"id\": \"PLAN-01\", \"text\": \"Change your plan from Billing Settings. A plan downgrade takes effect on your next renewal date.\"},\n]\nSTOP = {\"a\", \"an\", \"and\", \"as\", \"can\", \"do\", \"for\", \"from\", \"how\", \"i\", \"my\", \"the\", \"to\", \"where\", \"your\"}\nNO_ANSWER = \"I don’t have enough matching evidence.\"\n\n\ndef tokens(text):\n    return set(re.findall(r\"\\w+\", text.casefold())) - STOP\n\n\ndef rank(query, documents):\n    query_terms = tokens(query)\n    matches = []\n    for doc in documents:\n        score = len(query_terms & tokens(doc[\"text\"]))\n        if score > 0:\n            matches.append((score, doc))\n    return sorted(matches, key=lambda hit: (-hit[0], hit[1][\"id\"]))\n\n\ndef answer(query, documents):\n    matches = rank(query, documents)\n    if not matches or (len(matches) > 1 and matches[0][0] == matches[1][0]):\n        return NO_ANSWER, []\n    _, best_doc = matches[0]\n    return best_doc[\"text\"], [best_doc[\"id\"]]\n\n\nif __name__ == \"__main__\":\n    assert answer(\"reset password\", DOCS)[1] == [\"HELP-01\"]\n    assert answer(\"download receipts\", DOCS)[1] == [\"BILL-01\"]\n    assert answer(\"CSV reports\", DOCS)[1] == [\"DATA-01\"]\n    assert answer(\"pause my membership\", DOCS) == (NO_ANSWER, [])\n    assert answer(\"page\", DOCS) == (NO_ANSWER, [])\n    for question in [\"reset password\", \"pause my membership\"]:\n        print(question, \"->\", answer(question, DOCS))\n",
-    "verify": "All five assertions pass. The password question quotes the HELP-01 passage and cites HELP-01. The membership question abstains with an empty citation list."
+    "verify": "All five assertions pass. The password question quotes and cites HELP-01. The membership question abstains. For reports page, DATA-01 comes before HELP-01. Precision drops from 1 at the first hit to 0.5 at two hits. Recall stays at 1. DATA-01 supports 30 days and leaves the personal fields unspecified."
   },
   "exercises": [
     {
@@ -294,11 +301,16 @@ window.COURSE_UNITS.push({
       "prompt": "A question has three relevant passages. The first five results include two of them. Calculate precision and recall at 5.",
       "hint": "Use the number returned for precision and the number relevant overall for recall.",
       "answer": "Precision at 5 is 2/5 = 0.40. Recall at 5 is 2/3 ≈ 0.67."
+    },
+    {
+      "prompt": "A search for plan change finds four copies of an old policy. The current policy is absent from the first 20 candidates. Would reranking the 20 candidates solve this? What would you inspect first?",
+      "hint": "Find out whether the current policy was indexed and eligible for retrieval.",
+      "answer": "Inspect indexing freshness, version metadata, permissions, and filters. Reranking can change the order of the 20 candidates. Getting the current policy into that set is a retrieval problem."
     }
   ],
   "quiz": [
     {
-      "prompt": "What does a retriever normally return to the answer step?",
+      "prompt": "A support assistant finds a passage explaining how to reset a password. The model must answer the user and cite that passage. What should the retriever pass to the answer step?",
       "options": [
         "Relevant chunks and their source IDs",
         "The final answer with no evidence",
@@ -308,17 +320,17 @@ window.COURSE_UNITS.push({
       "explanation": "Search ranks indexed passages. The answer step uses their content and identifiers."
     },
     {
-      "prompt": "When can embedding search improve on exact word overlap?",
+      "prompt": "The guide says “reset your password,” but users often search for “forgot my credentials.” Which experiment could recover this passage?",
       "options": [
-        "When you only need an exact invoice ID",
-        "When the question paraphrases the source",
-        "When new documents are never indexed"
+        "Restrict exact matching to invoice IDs",
+        "Use embeddings to compare the query’s meaning with passage meanings",
+        "Remove the guide from the index and rerank the remaining passages"
       ],
       "correct": 1,
       "explanation": "Embeddings can surface semantically related passages even where wording overlaps little."
     },
     {
-      "prompt": "When should the lab abstain?",
+      "prompt": "You test the lab with one query that returns no hits and another whose two best hits tie. What should the answer function do under the lab’s policy?",
       "options": [
         "Whenever two passages have the same source ID",
         "Only if the question contains punctuation",
@@ -328,11 +340,11 @@ window.COURSE_UNITS.push({
       "explanation": "No match or an ambiguous top match is insufficient evidence for this example."
     },
     {
-      "prompt": "A retrieved passage is relevant. Does that establish that the final answer is grounded?",
+      "prompt": "Your model cites the correct billing guide but says a downgrade takes effect immediately. The guide says it takes effect at renewal. How should the answer be graded?",
       "options": [
-        "Yes, any retrieved passage proves every claim",
-        "An answer is grounded only when its specific claims are supported by the evidence",
-        "Yes, if the similarity score is positive"
+        "Pass because the cited guide is about downgrades",
+        "Fail because the cited passage contradicts the answer’s timing claim",
+        "Pass if the guide had a positive similarity score"
       ],
       "correct": 1,
       "explanation": "A relevant source can be misquoted or misinterpreted. Check the specific claims against the passage."
@@ -350,9 +362,21 @@ window.COURSE_UNITS.push({
     {
       "label": "Stanford information retrieval textbook on ranked evaluation",
       "url": "https://nlp.stanford.edu/IR-book/html/htmledition/evaluation-of-ranked-retrieval-results-1.html"
+    },
+    {
+      "label": "Original RAG paper",
+      "url": "https://arxiv.org/abs/2005.11401"
+    },
+    {
+      "label": "OpenSearch guide to reciprocal rank fusion",
+      "url": "https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/rrf/"
+    },
+    {
+      "label": "RAGAS paper on evaluating RAG systems",
+      "url": "https://arxiv.org/abs/2309.15217"
     }
   ],
-  "deliverable": "A local retrieval script with stable citations, one added query and expected source or abstention, and an explanation of why it ranked as it did."
+  "deliverable": "A local retrieval script with stable citations, one added test query, top-k precision and recall calculations, and one grounded answer plus one abstention."
 });
 
 window.COURSE_UNITS.push({

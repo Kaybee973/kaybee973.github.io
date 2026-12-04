@@ -154,6 +154,10 @@ window.COURSE_UNITS.push({
     {
       "title": "Read the evidence with its limits",
       "body": "<p>The lab uses synthetic training points on a clean line and evaluates on a few unseen inputs inside the training range. Nearly zero error is expected under that design. Real datasets include noise, missing values, shifts in traffic, and less predictable relationships. A sharp increase from training loss to validation loss is a signal to investigate overfitting, data leakage, split design, and whether unseen examples reflect what users will submit.</p><p>Report the target, features, baseline, metric, split, result, and failure modes together. For this lab, a useful report says “The fitted line beat a training-mean baseline on three synthetic held-out examples.” It makes no claim that the same model would predict real request timings.</p>"
+    },
+    {
+      "title": "Choose a model for the decision",
+      "body": "<p>A support lead wants to route tickets likely to miss a two-hour deadline. Define the prediction time as ticket arrival and the label as whether the deadline was eventually missed. Start with a simple baseline using the training period, then compare logistic regression with a tree-based model using features available at arrival. A tree can represent interactions, such as long queues mattering more for a specific ticket type. Confirm that the extra complexity improves validation performance enough to justify it.</p><p>Train on earlier tickets and validate on later tickets. If the team can review only 20 alerts each day, compare how many of the first 20 alerts are real deadline misses and how many of all misses that catches. Keep the final period for evaluating the chosen model and alert policy.</p>"
     }
   ],
   "lab": {
@@ -183,11 +187,16 @@ window.COURSE_UNITS.push({
       "prompt": "You need to flag requests likely to take longer than 100 ms. Compare a regression-plus-threshold option with a classifier.",
       "hint": "Write down the target for each approach.",
       "answer": "Regression predicts elapsed time in ms, then a threshold turns that estimate into a flag. Classification learns a target such as whether actual elapsed time exceeded 100 ms. Compare the approaches on the operational goal, such as how often slow requests are caught and how many false alarms they cause."
+    },
+    {
+      "prompt": "A logistic model and a boosted tree catch the same number of deadline misses within the team's alert budget. The tree is slower. How would you choose?",
+      "hint": "Compare performance on important groups and include an operational cost.",
+      "answer": "Check whether either model does materially better on important ticket types and whether the observed difference is stable. If their useful performance is similar, the simpler, faster model is a reasonable choice. Record the decision and evaluate the chosen model once on the final holdout."
     }
   ],
   "quiz": [
     {
-      "prompt": "Which is an example of a learned parameter in the lab?",
+      "prompt": "You rerun the latency lab on new training rows with the same learning rate and step count. Which value is fitted again by training?",
       "options": [
         "The number of training steps",
         "The weight multiplying the input",
@@ -197,7 +206,7 @@ window.COURSE_UNITS.push({
       "explanation": "The optimization updates the weight and bias. The step count is a hyperparameter, and labels are observed target answers."
     },
     {
-      "prompt": "How should the final test set be used?",
+      "prompt": "You compared three learning rates on validation data and picked one. When should you use the final test set?",
       "options": [
         "To choose the best learning rate after every run",
         "To fit the model before reporting its performance",
@@ -207,7 +216,7 @@ window.COURSE_UNITS.push({
       "explanation": "A final test set provides evidence about unseen examples. Tuning on it makes the final score partly depend on repeated exposure to those examples."
     },
     {
-      "prompt": "Which claim about logistic regression is correct?",
+      "prompt": "A teammate proposes logistic regression to flag tickets as urgent or routine. Which claim supports that choice?",
       "options": [
         "It is commonly used for classification",
         "It can only predict unbounded numeric quantities",
@@ -217,7 +226,7 @@ window.COURSE_UNITS.push({
       "explanation": "Binary logistic regression produces a class score through a sigmoid, and a threshold can turn that score into a class prediction."
     },
     {
-      "prompt": "Why compare against a constant baseline computed from TRAIN?",
+      "prompt": "Your latency model has a test MSE of 12. You also evaluate a training-mean baseline on the same rows. What does that comparison tell you?",
       "options": [
         "To guarantee the fitted model always wins",
         "To measure whether the fitted model adds value on the same unseen examples",
