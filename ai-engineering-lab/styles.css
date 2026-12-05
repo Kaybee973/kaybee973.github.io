@@ -99,7 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 
 .section-head { display: flex; justify-content: space-between; align-items: end; gap: .65rem 1rem; flex-wrap: wrap; margin-bottom: .85rem; }
 .section-head p { color: var(--muted); }
-.phase-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.phase-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
 .phase-card, .panel, .lesson-body, .lesson-heading { border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
 .phase-card { display: flex; flex-direction: column; gap: .62rem; padding: 1.05rem; }
 .phase-card p { color: var(--muted); font-size: .94rem; line-height: 1.5; }

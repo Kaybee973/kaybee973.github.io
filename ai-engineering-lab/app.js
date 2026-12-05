@@ -2,7 +2,8 @@
   "use strict";
   const units = window.COURSE_UNITS || [];
   const originalPractice = window.AI_ML_PRACTICE || [];
-  const practice = [...originalPractice, ...(window.FOCUSED_PRACTICE || [])];
+  const practice = [...originalPractice, ...(window.FOCUSED_PRACTICE || []), ...(window.ENGINEERING_PRACTICE || [])];
+  const timedQuestionLimit = 30;
   const page = document.querySelector("#page");
   const navigation = document.querySelector("#course-navigation");
   const sidebar = document.querySelector("#sidebar");
@@ -12,7 +13,9 @@
   const phases = [
     { id: "foundations", title: "Software foundations", icon: "Py", description: "Start with the terminal, Python, databases, and HTTP." },
     { id: "ml", title: "AI & machine learning", icon: "ML", description: "Train and evaluate models, then explain how neural networks learn." },
-    { id: "models", title: "Working with models", icon: "AI", description: "Build structured responses, retrieval-augmented generation (RAG), and repeatable evaluations." },
+    { id: "models", title: "Working with models and RAG", icon: "AI", description: "Build structured outputs, rank evidence, and verify grounded answers." },
+    { id: "adaptation", title: "Fine-tuning and LLM evaluation", icon: "FT", description: "Prepare training data, fit an adapter, and evaluate results against a baseline." },
+    { id: "mlops", title: "MLOps", icon: "Ops", description: "Version releases, verify promotion gates, and respond to drift and incidents." },
     { id: "systems", title: "Agent engineering", icon: "QA", description: "Give an agent tools and test the rules that govern its actions." }
   ];
   const tabs = [["notes", "Notes"], ["lab", "Lab"], ["practice", "Exercises"], ["quiz", "Assessment"]];
@@ -89,7 +92,7 @@
   function renderNav() {
     navigation.innerHTML = `<div class="nav-top">
       ${navLink("Course overview", "#overview", active.name === "overview", "⌂")}
-      ${navLink("AI & ML practice exam", "#assessment", active.name === "assessment", "?")}
+      ${navLink("AI engineering practice exam", "#assessment", active.name === "assessment", "?")}
       ${navLink("Policy simulator", "#simulator", active.name === "simulator", "✓")}
     </div>${phases.map((phase) => `<div class="nav-group">
       <h2 class="nav-heading">${phase.title}</h2>
@@ -111,12 +114,12 @@
     return `<div class="home-stack">
       <section class="hero" data-enter aria-labelledby="course-title">
         <div>
-          <p class="eyebrow">Beginner curriculum · ${units.length} lessons</p>
+          <p class="eyebrow">Beginner to advanced · ${units.length} lessons</p>
           <h1 id="course-title">Learn AI engineering by building.</h1>
-          <p class="hero-intro">Start with your first Python program. Build up to AI and machine learning assessments, then ship an agent that can use tools within clear limits.</p>
+          <p class="hero-intro">Start with your first Python program. Learn machine learning, RAG, fine-tuning, evaluation, and MLOps, then build and test a tool-using agent.</p>
           <div class="actions">
             <a class="button primary" href="${routeTo(target, resumeTab)}">${start ? "Start first lesson" : countDone() === units.length ? "Review lessons" : "Continue learning"}</a>
-            <a class="button secondary" href="#assessment">Practice AI &amp; ML</a>
+            <a class="button secondary" href="#assessment">Practice for an assessment</a>
           </div>
         </div>
         <div class="hero-path" aria-label="Course stages">
@@ -144,7 +147,7 @@
       <section class="how-grid" aria-label="Course guidance">
         <article class="panel">
           <h2>How to study</h2>
-          <ol><li>Read the notes and run the worked example.</li><li>Try the lab before opening its solution. Save the code and explain what you changed.</li><li>Work through the exercises and score at least 75% on the lesson assessment.</li></ol>
+          <ol><li>Start with the notes and work through the examples in order if you’re new to coding.</li><li>Predict each lab outcome, run the tests, and explain one failure before opening the solution.</li><li>Work through the exercises and score at least 75% on the lesson assessment. Use the topic drills to revisit weak areas, then take a mixed mock exam.</li></ol>
         </article>
         <article class="panel panel-tinted">
           <h2>Your final build</h2>
@@ -290,7 +293,7 @@
         const record = getRecord(unit);
         return `<div class="progress-row"><a href="${routeTo(unit)}">${escape(unit.title)}</a><span>${isComplete(unit) ? "Complete" : record.lab ? "Lab checked" : "Open"}</span><span>${typeof record.best === "number" ? `${record.best}%` : "·"}</span></div>`;
       }).join("")}</div></section>
-      <section class="panel"><h2>AI &amp; ML practice exam</h2>
+      <section class="panel"><h2>AI engineering practice exam</h2>
         <p>${typeof lastScore === "number" ? `Latest score ${lastScore}%.` : "A mock assessment result appears here after you submit an attempt."}</p>
         <div class="actions"><a class="button secondary" href="#assessment">Open practice exam</a></div>
       </section>
@@ -299,9 +302,34 @@
   }
 
   function examQuestions(exam) {
-    // Earlier attempts saved answers by position without recording the question count.
+    if (exam.questionIndices) return exam.questionIndices.map((id) => practice[id]);
+    // Older attempts use their original question bank prefix and positional answers.
     const bank = practice.slice(0, exam.questionCount ?? originalPractice.length);
     return exam.topic === "All topics" ? bank : bank.filter((question) => question.topic === exam.topic);
+  }
+
+  function drawTimedQuestionIndices(topic) {
+    const groups = new Map();
+    practice.forEach((question, index) => {
+      if (topic !== "All topics" && question.topic !== topic) return;
+      if (!groups.has(question.topic)) groups.set(question.topic, []);
+      groups.get(question.topic).push(index);
+    });
+    for (const group of groups.values()) {
+      for (let index = group.length - 1; index > 0; index--) {
+        const swap = Math.floor(Math.random() * (index + 1));
+        [group[index], group[swap]] = [group[swap], group[index]];
+      }
+    }
+    const selected = [];
+    while (groups.size && selected.length < timedQuestionLimit) {
+      for (const [name, group] of groups) {
+        selected.push(group.pop());
+        if (!group.length) groups.delete(name);
+        if (selected.length === timedQuestionLimit) break;
+      }
+    }
+    return selected;
   }
 
   function formatClock(deadline) {
@@ -321,18 +349,18 @@
     const exam = state.exam;
     const leaveBlank = "Unanswered questions count as incorrect.";
     if (!exam) return `<div class="lesson-stack">
-      <header class="lesson-heading"><p class="eyebrow">Assessment practice</p><h1>AI &amp; ML practice exam</h1>
-        <p class="lesson-summary">Practice AI concepts, machine learning, and retrieval-augmented generation (RAG). Review the rationale for each answer after submitting.</p>
+      <header class="lesson-heading"><p class="eyebrow">Assessment practice</p><h1>AI engineering practice exam</h1>
+        <p class="lesson-summary">Practice ML, RAG, fine-tuning, evaluation, and MLOps. After submitting, review each explanation and revisit the lessons linked from missed questions.</p>
       </header>
       <section class="lesson-body" aria-labelledby="exam-start-title"><h2 id="exam-start-title">Choose an assessment</h2>
         <form id="exam-start">
           <div class="code-header"><label for="exam-topic"><strong>Topic</strong></label></div>
           <select id="exam-topic" name="topic" style="margin-block:.35rem .85rem;min-height:44px;max-width:100%;padding:.35rem;border:1px solid #b8ccba;border-radius:8px;background:#fff;color:#172820">${examTopics.map((topic) => `<option>${escape(topic)}</option>`).join("")}</select>
-          <p class="lede">${practice.length} questions across all topics. Choose an untimed session or a 30-minute mock exam.</p>
+          <p class="lede">Untimed practice includes every question in your selection (${practice.length} across all topics). The 30-minute mock draws up to ${timedQuestionLimit} questions.</p>
           <div class="actions"><button class="button primary" name="mode" value="untimed" type="submit">Start untimed practice</button><button class="button secondary" name="mode" value="timed" type="submit">Start 30-minute mock</button></div>
         </form></section>
-      <section class="panel"><h2>Practice an interview answer</h2>
-        <p>Explain a concept in one sentence, give an example, then name a failure mode or trade-off. Use the prompts below to practice out loud.</p>
+      <section class="panel"><h2>Practice for a technical interview</h2>
+        <p>Give yourself two minutes for each answer before opening the sample. State your assumptions, explain how the system works, then name a failure mode and the test or metric that would reveal it. For a design question, trace one request and explain why you chose each major component.</p>
         ${oralPractice()}
       </section>
     </div>`;
@@ -344,7 +372,7 @@
     const answeredCount = questions.filter((_, index) => Number.isInteger(exam.answers[index])).length;
     const review = graded ? reviewTopics(questions, exam.answers) : [];
     return `<div class="lesson-stack">
-      <header class="lesson-heading"><p class="eyebrow">Assessment practice</p><h1>AI &amp; ML practice exam</h1>
+      <header class="lesson-heading"><p class="eyebrow">Assessment practice</p><h1>AI engineering practice exam</h1>
         <div class="lesson-meta"><span>${escape(exam.topic)}</span><span>${questions.length} questions</span>
         ${!graded && exam.deadline ? `<span class="timer" id="exam-clock" aria-label="Time remaining">${formatClock(exam.deadline)}</span>` : `<span>${exam.mode === "timed" ? "30-minute mock" : "Untimed"}</span>`}</div>
       </header>
@@ -364,7 +392,7 @@
   }
 
   function oralPractice() {
-    return (window.ORAL_PROMPTS || []).map((item) => `<details class="details"><summary>${escape(item.prompt)}</summary><p>${escape(item.answer)}</p></details>`).join("");
+    return [...(window.ORAL_PROMPTS || []), ...(window.ENGINEERING_ORAL_PROMPTS || [])].map((item) => `<details class="details"><summary>${escape(item.prompt)}</summary><p>${escape(item.answer)}</p></details>`).join("");
   }
 
   const scenarios = {
@@ -556,7 +584,11 @@
       const choice = new FormData(form).get("topic");
       const topic = examTopics.includes(choice) ? choice : "All topics";
       const now = Date.now();
-      state.exam = { mode, topic, startedAt: now, deadline: mode === "timed" ? now + 30 * 60 * 1000 : null, questionCount: practice.length, answers: {} };
+      state.exam = { mode, topic, startedAt: now, deadline: null, questionCount: practice.length, answers: {} };
+      if (mode === "timed") {
+        state.exam.deadline = now + 30 * 60 * 1000;
+        state.exam.questionIndices = drawTimedQuestionIndices(topic);
+      }
       save();
       render();
       page.querySelector("input[data-question]")?.focus();
