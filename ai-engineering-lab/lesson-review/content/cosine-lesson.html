@@ -1,0 +1,296 @@
+<section aria-labelledby="objectives">
+  <h2 id="objectives">Learning objectives</h2>
+  <p>A search service receives a question and must order the documents it might use to answer it. In this lesson, you will build the part of that service that compares two vectors and explain what its score can tell you.</p>
+  <p>By the end, you should be able to:</p>
+  <ul>
+    <li>Read a vector as an ordered list of coordinates and explain why query and document coordinates must belong to the same representation.</li>
+    <li>Calculate a dot product, vector length and cosine similarity by hand, and interpret positive, zero and negative results.</li>
+    <li>Implement cosine similarity in plain Python, validate its inputs and test its edge cases.</li>
+    <li>Rank a batch of documents with NumPy and scikit-learn, and predict when raw dot product, cosine and Euclidean distance will order candidates differently.</li>
+    <li>Trace a retrieval failure through embedding creation, candidate selection, ranking and the response generator.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="prerequisites">
+  <h2 id="prerequisites">Prerequisite knowledge</h2>
+  <p>You only need addition, multiplication, division and the idea of a function taking an input and returning an output. A square multiplies a number by itself. For example, 4² means 4 × 4 = 16. The square root reverses that operation for a nonnegative answer. The square root of 16 is 4, because 4 × 4 = 16.</p>
+  <p>For the coding portion, a Python list such as <code>[3, 4]</code> is similar to a Go slice. Its positions start at zero, so <code>coords[0]</code> is <code>3</code>. <code>len(coords)</code> gives the number of positions. Python uses <code>def</code> to start a function and indentation to group its statements. A function can reject bad input with <code>raise ValueError(...)</code>. A service calling that function can catch the exception and decide how to respond, much as a Go caller handles a returned error.</p>
+  <p>A search query is the text someone enters. A search collection is the set of documents they can search. A document can be split into <strong>chunks</strong>, which are smaller searchable units such as sections of a runbook. The lesson supplies small vectors, so the examples need no model download or database.</p>
+</section>
+
+<section aria-labelledby="problem">
+  <h2 id="problem">Problem introduction</h2>
+  <p>An engineer types “the login code expired” into a support knowledge base. The relevant article says “request a new one-time passcode.” A rule that counts matching words may miss it. A model trained for search can take the query text and each article chunk and represent them as lists of numbers. Search then needs a consistent way to rank those lists.</p>
+  <p>Imagine plotting two walking directions on a map. Someone who goes three blocks east and four blocks north follows the same heading as someone who goes six blocks east and eight blocks north. Their distances differ. If the ranking should respond to heading, a score based on distance walked gives the wrong signal. Cosine similarity scores how closely the headings agree.</p>
+  <p>Once the search service has an ordered list, it can display results or give selected chunks to a language model. The latter pattern is <strong>retrieval-augmented generation</strong>, or RAG. The retrieval steps find evidence. The generation step uses the evidence to compose a response. Each step has its own failure modes.</p>
+</section>
+
+<section aria-labelledby="concepts">
+  <h2 id="concepts">Conceptual explanation</h2>
+  <h3>Vectors are ordered coordinates</h3>
+  <p>For this lesson, a <strong>vector</strong> is an ordered list of real numbers. In <code>[3, 4]</code>, 3 and 4 are its <strong>coordinates</strong>. The number of coordinates is its <strong>dimension</strong>. In two dimensions, the list draws an arrow from the origin <code>[0, 0]</code> to the point <code>[3, 4]</code>. Swapping the coordinates gives a different arrow. A vector with three or more coordinates follows the same arithmetic rules even when you cannot draw it.</p>
+
+  <h3>Embeddings put items in a common space</h3>
+  <p>An <strong>embedding</strong> is a numeric representation of an item such as text or an image. A model learns a useful representation during training. For text search, its training helps relevant query and document vectors score well under a specified comparison. The coordinates of a learned vector generally work together. It would be misleading to label the first coordinate “login” and the second “billing” in a real model.</p>
+  <p>A <strong>vector space</strong> here means the set of vectors whose coordinates are interpreted consistently. Consider one service that stores coordinates in east–north order and another that uses north–east order. Both return two numbers. Pairwise multiplication would compare different axes. In a retrieval service, two embedding models can produce the same number of coordinates with incompatible meanings. Keep query and document encoders, versions and settings compatible. Some models provide separate query and document encoding methods trained to map into the same space. Follow the model's own convention. <a href="https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html">Sentence Transformers semantic search guide</a>.</p>
+
+  <h3>Direction and length are different pieces of information</h3>
+  <p>Length is how far the arrow reaches. Direction is where it points. Cosine similarity is useful when the direction carries the useful ranking signal or the embedding model recommends it. Multiplying every coordinate by the same positive number changes length while preserving direction. Multiplying by a negative number reverses direction. Multiplying by zero collapses the arrow into the origin.</p>
+  <p>Removing length makes the score easier to reason about across vectors of different lengths. It also discards any useful information their lengths contain. For example, some recommendation models train a scoring function around a raw dot product. Check the training or model documentation and compare candidate scoring methods on labelled examples from your application before changing the metric.</p>
+</section>
+
+<section aria-labelledby="mechanisms">
+  <h2 id="mechanisms">Internal mechanisms</h2>
+  <h3>Step 1. Multiply matching coordinates and add</h3>
+  <p>The <strong>dot product</strong> produces one number. Multiply the first coordinate of one vector by the first of the other, repeat for each position, and add the products.</p>
+  <p><var>q</var> · <var>d</var> = <var>q</var><sub>1</sub> × <var>d</var><sub>1</sub> + <var>q</var><sub>2</sub> × <var>d</var><sub>2</sub> + …</p>
+  <p><var>q</var> is the query vector, <var>d</var> is a document vector and the dot between them denotes the dot product. The subscripts name positions, starting at one in this formula. In Python, those positions have indices 0 and 1. The ellipsis means keep adding products for all the remaining positions. The vectors must have the same dimension.</p>
+  <p>For <code>[3, 4]</code> and <code>[6, 8]</code>, the products are 3 × 6 = 18 and 4 × 8 = 32. Adding them gives 50. Matching signs give a positive contribution. Opposite signs give a negative one. A coordinate of zero contributes zero. Increasing the length of a document vector by a positive factor multiplies its dot product by the same factor. For positive dot products, that can promote a less aligned document.</p>
+
+  <h3>Step 2. Find the length of each vector</h3>
+  <p>The <strong>Euclidean norm</strong>, also called the <strong>L2 norm</strong> or <strong>magnitude</strong>, measures straight-line length from the origin to the tip. In two dimensions, the horizontal and vertical movements form the short sides of a right triangle. For the vector <var>q</var>, the formula is:</p>
+  <p>‖<var>q</var>‖ = √(<var>q</var><sub>1</sub>² + <var>q</var><sub>2</sub>² + …)</p>
+  <p>The doubled bars mean “length of <var>q</var>.” Square each coordinate, add the squares and take the square root of the entire sum. Squaring makes a coordinate's contribution nonnegative, so moving three units west adds as much to the squared length as moving three east. For <code>[3, 4]</code>, the squares are 9 and 16. Their sum is 25, so the length is √25 = 5. For <code>[6, 8]</code>, they are 36 and 64. Their sum is 100, so the length is 10.</p>
+
+  <h3>Step 3. Divide out the two lengths</h3>
+  <p>cosine(<var>q</var>, <var>d</var>) = (<var>q</var> · <var>d</var>) ÷ (‖<var>q</var>‖ × ‖<var>d</var>‖)</p>
+  <p>The expression above the division is the <strong>numerator</strong>, the dot product from step 1. The expression below it is the <strong>denominator</strong>, both lengths multiplied together. Here, the numerator is 50, the denominator is 5 × 10 = 50 and the score is 50 ÷ 50 = 1. Both arrows point in the same direction. If a length is zero, this division is undefined. There is no angle to measure for a zero vector.</p>
+  <p>For nonzero vectors, this ratio equals the cosine of the angle between them. Cosine at 0° is 1, at 90° is 0 and at 180° is −1. Degrees describe the size of a turn. A positive result means the angle is less than 90°. A negative result means it is greater than 90°. The ranking uses the cosine directly and needs no conversion to an angle. <a href="https://openstax.org/books/calculus-volume-3/pages/2-3-the-dot-product">OpenStax derivation of the angle and dot product</a>.</p>
+  <p>To <strong>normalise</strong> a nonzero vector here means to divide every coordinate by its length. The resulting <strong>unit vector</strong> points in the same direction and has length one. For <code>[3, 4]</code>, dividing each coordinate by 5 gives <code>[0.6, 0.8]</code>. Check its length by squaring those coordinates and adding 0.36 + 0.64 = 1, then taking √1 = 1. Applying the same process to <code>[6, 8]</code> gives the same unit vector. Their dot product is 0.6 × 0.6 + 0.8 × 0.8 = 1. Normalising both vectors before taking the dot product performs the same divisions as the cosine formula.</p>
+  <p>To picture the geometry, put both arrows on the same page and turn the page until the query points straight right. Drop a vertical line from the candidate's tip to the horizontal axis. The signed horizontal movement of the candidate is its <strong>projection</strong> along the query direction. For a candidate of length one, that projection is its cosine with the query. It lies between −1 and 1 because the candidate can reach at most one unit to the left or right. A candidate that points straight up reaches zero units horizontally. <a href="https://openstax.org/books/calculus-volume-3/pages/2-3-the-dot-product">OpenStax discussion of projection</a>.</p>
+</section>
+
+<section aria-labelledby="visual-explanation">
+  <h2 id="visual-explanation">Visual explanations</h2>
+  <p>Read one search request from left to right. The offline path can run whenever documents change. The request path scores the stored representations against a new query.</p>
+  <figure class="lesson-flow">
+    <figcaption>The query and documents must meet in the same embedding space.</figcaption>
+    <ol>
+      <li><strong>Prepare the documents</strong> by splitting articles into chunks. Embed each chunk and save the vector with its chunk ID and embedding version.</li>
+      <li><strong>Prepare the query</strong> by embedding it with the compatible query encoder and confirming the expected dimension and version.</li>
+      <li><strong>Score the candidates</strong> with the chosen metric. Sort the scores and select the top results.</li>
+      <li><strong>Use the evidence</strong> by returning the selected chunks as search results or supplying them to a response generator.</li>
+    </ol>
+  </figure>
+  <p>In the vector visualisation, keep a query fixed and move a candidate to <code>[3, 4]</code>, <code>[6, 8]</code> and <code>[0, 15]</code>. Predict the direction and whether length changes before looking at the scores. Then try <code>[4, -3]</code>, <code>[-3, -4]</code> and <code>[0, 0]</code> and explain why these cases behave differently.</p>
+  <div id="similarity-demo"></div>
+</section>
+
+<section aria-labelledby="worked-examples">
+  <h2 id="worked-examples">Manual worked examples</h2>
+  <h3>A larger dot product can rank a less aligned article first</h3>
+  <p>Let the query be <code>[3, 4]</code>, with length 5. Compare a reset guide represented by <code>[6, 8]</code> and a generic account overview represented by <code>[0, 15]</code>. The vectors are invented to isolate the effect of length.</p>
+  <table>
+    <caption>Calculating the two scores by hand</caption>
+    <thead>
+      <tr><th scope="col">Operation</th><th scope="col">Reset guide [6, 8]</th><th scope="col">Account overview [0, 15]</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Pairwise coordinate products</th><td>3 × 6 = 18 and 4 × 8 = 32</td><td>3 × 0 = 0 and 4 × 15 = 60</td></tr>
+      <tr><th scope="row">Raw dot product</th><td>18 + 32 = 50</td><td>0 + 60 = 60</td></tr>
+      <tr><th scope="row">Sum of document squares</th><td>6² + 8² = 36 + 64 = 100</td><td>0² + 15² = 0 + 225 = 225</td></tr>
+      <tr><th scope="row">Document length</th><td>√100 = 10</td><td>√225 = 15</td></tr>
+      <tr><th scope="row">Product of both lengths</th><td>5 × 10 = 50</td><td>5 × 15 = 75</td></tr>
+      <tr><th scope="row">Cosine similarity</th><td>50 ÷ 50 = 1.0</td><td>60 ÷ 75 = 0.8</td></tr>
+    </tbody>
+  </table>
+  <p>Raw dot product ranks the overview first because 60 is greater than 50. Cosine ranks the reset guide first because 1.0 is greater than 0.8. The scores changed because the two candidate lengths differed. To choose between the rankings for a real service, compare them against documents that people have labelled as relevant.</p>
+
+  <h3>Repeat the arithmetic in three dimensions</h3>
+  <p>Suppose a query vector is <code>[1, 2, 2]</code> and a candidate is <code>[2, 1, 2]</code>. The coordinate products are 1 × 2 = 2, 2 × 1 = 2 and 2 × 2 = 4. The dot product is 2 + 2 + 4 = 8. The query squares sum to 1 + 4 + 4 = 9. The candidate squares sum to 4 + 1 + 4 = 9. Both lengths are √9 = 3. Multiply the two lengths to obtain 9, then divide 8 by 9. The score is approximately 0.8889. The decimal describes alignment in this example. Its digits alone tell you nothing about the fraction of users who will find the result relevant.</p>
+
+  <h3>A dot product of zero can describe very different inputs</h3>
+  <p>For <code>[3, 4]</code> and <code>[4, -3]</code>, the dot product is 3 × 4 + 4 × (−3) = 12 − 12 = 0. Both lengths are √25 = 5. Dividing 0 by 25 gives 0. These arrows are <strong>orthogonal</strong>, meaning they form a right angle.</p>
+  <p>Using <code>[0, 0]</code> as the second vector also gives a dot product of zero. Now the second length is √(0 + 0) = 0. The division becomes 0 ÷ 0, which is undefined. Treating the result as 0 would erase the distinction between a perpendicular direction and an input with no direction.</p>
+</section>
+
+<section aria-labelledby="python-from-scratch">
+  <h2 id="python-from-scratch">Implementation from scratch</h2>
+  <p>Take two nonempty lists or tuples of numerical coordinates. For valid vectors, first turn each into a unit vector. Then multiply corresponding coordinates and add the products. If either input has a different number of coordinates, a non-finite value or no direction, raise an error. This example uses Python's standard library and implements the comparison itself.</p>
+  <pre><code class="language-python">from math import fsum, isfinite, sqrt
+
+
+def unit_vector(values):
+    if not values:
+        raise ValueError("A vector must contain at least one coordinate.")
+    if not all(isfinite(value) for value in values):
+        raise ValueError("Every coordinate must be finite.")
+
+    scale = max(abs(value) for value in values)
+    if scale == 0:
+        raise ValueError("A zero vector has no direction.")
+
+    scaled = [value / scale for value in values]
+    length = sqrt(fsum(value * value for value in scaled))
+    return [value / length for value in scaled]
+
+
+def cosine_similarity(left, right):
+    if len(left) != len(right):
+        raise ValueError("Vectors must have the same number of coordinates.")
+
+    left_unit = unit_vector(left)
+    right_unit = unit_vector(right)
+    score = fsum(a * b for a, b in zip(left_unit, right_unit))
+    return max(-1.0, min(1.0, score))
+
+
+print(f"{cosine_similarity([3, 4], [0, 15]):.4f}")</code></pre>
+  <p>This prints <code>0.8000</code>. The <code>:.4f</code> format shows four decimal places. Keep the full computed score for ranking and round only for display. Download <a href="../examples/cosine_similarity.py" download>cosine_similarity.py</a> and <a href="../examples/test_cosine_similarity.py" download>test_cosine_similarity.py</a> into the same directory.</p>
+  <pre><code class="language-bash">python3 cosine_similarity.py
+python3 -m unittest -v</code></pre>
+  <p>The tests check a hand-calculated score, alignment, orthogonality, opposite direction, symmetry, dimension mismatch, empty inputs, zero and non-finite coordinates. The extreme-values test uses two arrows with the same direction and very different lengths. It catches a common failure where squaring tiny coordinates rounds them to zero or squaring huge ones exceeds the largest finite value the computer can represent.</p>
+</section>
+
+<section aria-labelledby="professional-implementation">
+  <h2 id="professional-implementation">Professional implementation</h2>
+  <h3>Rank a batch of documents with NumPy and scikit-learn</h3>
+  <p>For a small corpus, compute all scores as an <strong>exact baseline</strong>, a reference ranking that checks every eligible candidate. A NumPy <strong>array</strong> holds numbers in a structured grid. Each row below holds one vector. Scikit-learn normalises the rows and computes all query-to-document dot products using array operations. This moves the bulk of the numeric work out of Python loops. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html">Scikit-learn cosine similarity API and examples</a>.</p>
+  <p>The example uses known vectors to test the ranking code independently of an embedding model. Save <a href="../examples/retrieval_batch.py" download>retrieval_batch.py</a>. If you need the dependencies, these commands create an isolated Python environment and install them there. Run the commands in the same directory as the example on Linux or macOS.</p>
+  <pre><code class="language-bash">python3 -m venv .venv
+.venv/bin/python -m pip install numpy scikit-learn
+.venv/bin/python retrieval_batch.py</code></pre>
+  <pre><code class="language-python">import numpy as np
+from sklearn.metrics.pairwise import cosine_similarity
+
+
+def scale_rows(rows):
+    if rows.ndim != 2 or 0 in rows.shape:
+        raise ValueError("Pass a nonempty matrix with one vector per row.")
+    if not np.isfinite(rows).all():
+        raise ValueError("Every coordinate must be finite.")
+    scale = np.max(np.abs(rows), axis=1, keepdims=True)
+    if np.any(scale == 0):
+        raise ValueError("Zero vectors cannot be used for cosine search.")
+    return rows / scale
+
+
+query = np.array([[3.0, 4.0]])
+documents = np.array([[6.0, 8.0], [0.0, 15.0], [0.0, -15.0]])
+document_ids = ["reset-steps", "account-overview", "archive-notice"]
+
+scores = cosine_similarity(scale_rows(query), scale_rows(documents))[0]
+for index in np.argsort(-scores, kind="stable"):
+    print(f"{document_ids[index]} {scores[index]:.4f}")</code></pre>
+  <p>Running the example gives the following ranking.</p>
+  <pre><code>reset-steps 1.0000
+account-overview 0.8000
+archive-notice -0.8000</code></pre>
+  <p>The example checks the zero-vector policy explicitly. Scikit-learn's public example returns zero for similarities from a zero row, a behaviour that can be useful in some array workflows. For this search service, rejecting the input keeps an upstream encoding failure visible. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html#examples">Scikit-learn example with a zero row</a>.</p>
+
+  <h3>Choose the score that matches the model and the task</h3>
+  <table>
+    <caption>Three ways to order search candidates</caption>
+    <thead>
+      <tr><th scope="col">Score</th><th scope="col">Best first</th><th scope="col">When the score helps</th><th scope="col">Trade-off</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Cosine similarity</th><td>Largest</td><td>Compare alignment while ignoring changes in positive scale, or follow a model trained for cosine.</td><td>Discards magnitude and requires nonzero vectors.</td></tr>
+      <tr><th scope="row">Raw dot product</th><td>Largest</td><td>Use the score a model was trained to optimise, including any information its vector lengths carry.</td><td>Candidate length can boost a positive score or make a negative score more negative.</td></tr>
+      <tr><th scope="row">Euclidean distance</th><td>Smallest</td><td>Compare straight-line distances when absolute positions and the scales of their coordinates are meaningful.</td><td>Coordinate scaling can change which points come closest.</td></tr>
+    </tbody>
+  </table>
+  <p>For Euclidean distance, subtract the vectors coordinate by coordinate and take the length of the difference. Comparing <code>[3, 4]</code> with <code>[6, 8]</code> gives coordinate differences of 3 − 6 = −3 and 4 − 8 = −4. Their squared sum is 9 + 16 = 25 and the distance is √25 = 5. The cosine score is 1 because the arrows have matching directions. The distance measures the five units between their tips.</p>
+  <p>On unit vectors, all three methods produce the same exact ordering when each method sorts in its intended direction. The dot product is already the cosine, and the squared distance is 2 − 2 × cosine. The first 2 comes from adding the two squared lengths, each 1. The second term comes from twice the dot product when you expand the squares of the differences. For unit vectors with cosine 0.8, the squared distance is 2 − 1.6 = 0.4. A candidate with cosine 1 has squared distance 2 − 2 = 0. The square root preserves that smaller-first ordering. Floating-point ties and approximate search may still yield different result orders. <a href="https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances#how-can-i-index-vectors-for-cosine-similarity">Faiss metric and normalisation guide</a>.</p>
+</section>
+
+<section aria-labelledby="code-walkthrough">
+  <h2 id="code-walkthrough">Code walkthrough</h2>
+  <h3>Trace the Python implementation</h3>
+  <ol>
+    <li><code>len(left) != len(right)</code> protects coordinate alignment. Python's <code>zip</code> returns pairs of matching positions and normally stops when the shorter input runs out. Without the check, extra coordinates could silently disappear from the dot product. <a href="https://docs.python.org/3/library/functions.html#zip">Python documentation for zip</a>.</li>
+    <li><code>isfinite</code> checks that a value is neither infinite nor NaN. NaN means “not a number” and can propagate through arithmetic. In this validation step, <code>all(...)</code> requires every check to pass.</li>
+    <li><code>scale</code> is the largest absolute coordinate. The absolute value drops the sign so that <code>abs(-4)</code> is 4. For <code>[3, 4]</code>, the scale is 4 and dividing both coordinates gives <code>[0.75, 1.0]</code>. Every scaled coordinate has magnitude at most 1. This reduces the risk of overflow and underflow when squaring because at least one scaled coordinate has magnitude 1.</li>
+    <li><code>length</code> is the length of that scaled arrow. For <code>[0.75, 1.0]</code>, the squared sum is 0.5625 + 1 = 1.5625 and its square root is 1.25. Divide the two coordinates by 1.25 to get <code>[0.6, 0.8]</code>. Scaling by 4 and then 1.25 has the same net effect as dividing by the original length 5. A list comprehension such as <code>[value / length for value in scaled]</code> builds a list by performing the expression on each item.</li>
+    <li><code>fsum</code> adds the products with attention to rounding. A <strong>floating-point</strong> number is the computer's finite-precision approximation of a real number. Tiny rounding errors may leave a computed score just outside the theoretical interval from −1 to 1. The last line bounds that numeric result after the invalid inputs have already been rejected. <a href="https://docs.python.org/3/library/math.html#math.fsum">Python documentation for accurate summation</a>.</li>
+  </ol>
+
+  <h3>Trace the batch implementation</h3>
+  <p><code>rows.ndim</code> is the number of axes of the array. A two-axis array has rows and columns. <code>rows.shape</code> gives their counts. In <code>np.max(..., axis=1, keepdims=True)</code>, <code>axis=1</code> means take the maximum across the columns of each row. <code>keepdims=True</code> leaves each maximum in a one-column array. Dividing a row by that corresponding one-column value applies the same divisor to every column of the row. This automatic expansion is called <strong>broadcasting</strong>.</p>
+  <p>The returned similarity array has one row per query and one column per document. Here, <code>[0]</code> selects the score row for the only query. <code>argsort</code> gives document positions in ascending order of the supplied values. Negating the scores makes the highest original score the first result. Stable sorting preserves the input order of exactly tied scores. For a service that requires reproducible ties across changing data order, use a stable document ID as a secondary sort key.</p>
+
+  <h3>Count the work and memory</h3>
+  <p>Let <var>d</var> denote the number of coordinates in this paragraph and <var>n</var> the number of documents. One exact pair comparison visits the coordinates a fixed number of times. Its time scales linearly with <var>d</var>, written <code>O(d)</code>. The plain Python version also uses <code>O(d)</code> extra memory, because it creates normalised copies. The exact batch scores one query against <var>n</var> documents in <code>O(n × d)</code> work. Sorting all <var>n</var> scores adds <code>O(n log n)</code> time for comparison sorting. The logarithm describes how many times a problem can roughly halve before only one item remains. For example, 8 can be halved to 4, 2 and 1 in three steps.</p>
+  <p>The batch materialises all its scores. For 64 queries and 100,000 documents that is 6,400,000 scores. With eight bytes per <code>float64</code> score, they need 51,200,000 bytes, about 51.2 MB before counting vectors or temporary arrays. At scale, cache normalised document vectors for cosine, score in blocks and retain only the best <var>k</var> results per query, where <var>k</var> is the result count you want. Measure both memory and latency before moving to an approximate index.</p>
+</section>
+
+<section aria-labelledby="production">
+  <h2 id="production">Real-world applications</h2>
+  <h3>Define the contract before wiring up the service</h3>
+  <p>A support search endpoint might store each chunk's ID, embedding version and text. Validate the expected dimension and finite coordinates at ingestion. Quarantine invalid document vectors, sample them for investigation using safe identifiers and count how often they occur. A zero query vector calls for a documented fallback such as keyword search or an explicit error. A fallback must use the same access filters as the primary search. Assigning an arbitrary similarity to invalid vectors makes it harder to see encoder regressions.</p>
+  <p>Store the metric and its score direction alongside the embedding version in the index configuration. An <strong>index</strong> is a data structure used to speed up search. If it exposes cosine <em>distance</em> defined as 1 minus cosine similarity, sort distances upward. For example, scores 0.9 and 0.7 convert to distances 1 − 0.9 = 0.1 and 1 − 0.7 = 0.3. The closer item has distance 0.1. pgvector uses <code>&lt;=&gt;</code> for cosine distance and documents this conversion. With Faiss inner-product search, store unit document vectors and send unit queries to obtain cosine scores. Normalising only the query leaves candidate magnitudes in the result. Normalising only the documents preserves ordering for a fixed nonzero query but returns scores multiplied by that query's length. <a href="https://github.com/pgvector/pgvector#querying">pgvector query operators</a>. <a href="https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances">Faiss metric guide</a>.</p>
+  <p>For example, the raw query <code>[3, 4]</code> and unit document <code>[0, 1]</code> have a dot product of 3 × 0 + 4 × 1 = 4. The query length is 5, so the cosine is 4 ÷ 5 = 0.8. Every document score for that query receives the same factor of five. Changing the query can change that factor. A shared cutoff for cosine cannot be applied directly to these raw scores.</p>
+
+  <h3>Localise a search quality regression</h3>
+  <ol>
+    <li><strong>Confirm eligibility.</strong> Check that the expected chunk exists in the intended version and passes the request's access and metadata filters. A perfect ranking cannot recover a chunk excluded from the search collection.</li>
+    <li><strong>Reproduce exact scoring.</strong> On a controlled eligible collection, recompute known query scores using the same model versions, preprocessing and metric. If relevant documents score poorly even in the exact result, inspect embedding compatibility, chunk boundaries and whether the metric matches the model.</li>
+    <li><strong>Compare candidate sets.</strong> An <strong>approximate nearest-neighbour index</strong> searches a subset or compressed representation to save time. Check whether its candidate set contains the exact top results. If exact scoring places a document first and the approximate search misses it, trace index freshness, filters, selected operator and search settings. Measure latency and quality together as you adjust the search. <a href="https://github.com/pgvector/pgvector#monitoring">pgvector guidance on monitoring recall</a>.</li>
+    <li><strong>Trace evidence delivery.</strong> If the correct chunk is retrieved, verify that the response generator actually receives it. A post-retrieval filter, separate ranking step or length limit can remove a correctly retrieved chunk. If the evidence reaches the generator and its answer still conflicts with the source, reproduce the request against the supplied evidence and evaluate generation separately.</li>
+  </ol>
+  <p><strong>Recall@k</strong> measures the fraction of known relevant documents found among the first <var>k</var> results. If a query has four labelled relevant chunks and the first three results include two of them, recall at three is 2 ÷ 4 = 0.5. Define the reference explicitly. To measure approximate search agreement, treat the exact top <var>k</var> as the reference. To measure usefulness to people, use human relevance labels. Those two numbers answer different questions.</p>
+  <p>Cosine also works as a component in similar-item search, duplicate detection and document recommendations. Exact identifiers such as <code>INC-1042</code> often benefit from keyword or structured lookup. Combining an exact term search with vector search can preserve identifier matches while finding paraphrases. Scores from different models, domains or operators need evaluation before they share a threshold. A threshold is the cutoff at which a service accepts or rejects a candidate.</p>
+  <p>Continue with the lab’s <a href="../../#lesson/rag-indexing/notes">RAG indexing</a> and <a href="../../#lesson/rag-grounding/notes">RAG grounding</a> lessons to trace the scoring and evidence steps in a larger system.</p>
+</section>
+
+<section aria-labelledby="misconceptions">
+  <h2 id="misconceptions">Common misconceptions</h2>
+  <dl>
+    <dt>“A score of 0.8 means an 80% chance the answer is correct.”</dt>
+    <dd>The score relates two vector directions. Estimating a probability of relevance or answer correctness requires labelled data and a separate statistical model or calibration method.</dd>
+    <dt>“Equal vector dimensions tell me the embeddings can be mixed.”</dt>
+    <dd>Dimensions describe the size of the lists. Coordinate meaning depends on the encoder and representation. Check the embedding contract as well as the shape.</dd>
+    <dt>“Normalising either side turns dot product into cosine.”</dt>
+    <dd>The equality for scores requires both vectors to have length one. For a fixed query, normalising only documents adds the same positive factor to every cosine score. Candidate magnitudes can still bias rankings if only the query is normalised.</dd>
+    <dt>“A score of zero and a zero vector describe the same thing.”</dt>
+    <dd>Two nonzero perpendicular vectors have a defined score of zero. A zero input makes the denominator zero, so choose how the service should report or handle it.</dd>
+    <dt>“A high cosine score proves the retrieved content answers the question.”</dt>
+    <dd>Nearness in an embedding space is a ranking signal. A chunk can be topically close while missing a key constraint, version or answer. Inspect real relevance labels and what the generator received.</dd>
+  </dl>
+</section>
+
+<section aria-labelledby="revision">
+  <h2 id="revision">Summary and revision sheet</h2>
+  <ul>
+    <li>A <strong>vector</strong> is an ordered list of coordinates. Compare matching positions in the same representation.</li>
+    <li>For the <strong>dot product</strong>, multiply coordinates position by position and add the products.</li>
+    <li>For the <strong>magnitude</strong>, square coordinates, add the squares and take a square root.</li>
+    <li>For <strong>cosine similarity</strong>, divide the dot product by the product of the two nonzero lengths. Larger means more aligned.</li>
+    <li>To get a <strong>unit vector</strong>, divide each coordinate by the same nonzero length. The dot product of two unit vectors equals their cosine similarity.</li>
+    <li><strong>When operating the service</strong>, validate inputs, pin the embedding contract and metric, compare exact and approximate outputs and confirm whether the retrieved evidence reached the answer generator.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="exercises">
+  <h2 id="exercises">Exercises and assessments</h2>
+  <p>Work through these exercises before opening the assessment. They build from arithmetic to debugging and production decisions.</p>
+  <ol>
+    <li><strong>Calculate a score</strong> by comparing <code>[0, 2]</code> with <code>[6, 8]</code>. Write each coordinate product, each vector length, the denominator and the final cosine. Explain whether doubling the second vector changes its score.</li>
+    <li><strong>Compare two rankings</strong> using query <code>[1, 0]</code> and candidates <code>[1, 0]</code>, <code>[2, 2]</code> and <code>[-2, 0]</code>. Rank them by raw dot product and then by cosine, keeping enough intermediate work to explain any swap.</li>
+    <li><strong>Catch a silent input error.</strong> A Python loop over <code>zip([3, 4, 9], [6, 8])</code> returns a dot product of 50. Write a regression test that rejects the inputs and add a zero-vector test that would fail for an implementation returning 0 for invalid vectors.</li>
+    <li><strong>Implement and test top results.</strong> Add a function that takes a query, documents keyed by ID and a result count <var>k</var>. Use the plain Python comparison, sort by decreasing score and break ties by ID. Decide how to handle invalid <var>k</var>, a collection with fewer than <var>k</var> items and a mixed batch with invalid document vectors. Encode each decision in a unit test.</li>
+    <li><strong>Diagnose a change in retrieval quality.</strong> A new index cuts median latency in half and returns fewer useful billing runbooks. Design a debugging experiment using the same query vectors, same filters and known relevant chunks. Describe which observations would distinguish an incomplete index, a changed comparison metric and insufficient approximate search.</li>
+  </ol>
+  <details>
+    <summary>Check the practice exercises after your own attempt</summary>
+    <ol>
+      <li>Products are 0 and 16. The lengths are 2 and 10. Divide 16 by 20 to get 0.8. Doubling the second vector doubles both its dot product and the denominator, so the quotient remains 0.8.</li>
+      <li>Raw scores in the given order are 1, 2 and −2. The cosine scores are 1, 2 ÷ √8 (approximately 0.7071) and −1. Only the first two candidates swap places.</li>
+      <li>The extra 9 is discarded by <code>zip</code>. Test unequal lengths with <code>assertRaises(ValueError)</code> and check that comparing a valid vector with <code>[0, 0]</code> raises the same exception type.</li>
+      <li>Test the chosen contract explicitly. One reasonable policy requires a positive integer <var>k</var>, returns all valid documents when there are fewer than <var>k</var> and reports rejected IDs separately. Give two IDs the same vector and assert that the returned order follows the documented rule.</li>
+      <li>First compare stored IDs and versions against your reference to test completeness. Compare exact scores using the old and new metric on identical vectors to find score changes. Then compare approximate candidates with exact results when the metric and eligible rows are held fixed. Record recall against the chosen reference and latency under comparable load.</li>
+    </ol>
+  </details>
+</section>
+
+<section aria-labelledby="references">
+  <h2 id="references">References and further practice</h2>
+  <ul>
+    <li>Work through the derivation and geometry exercises. <a href="https://openstax.org/books/calculus-volume-3/pages/2-3-the-dot-product">OpenStax on the dot product</a>.</li>
+    <li>Explore row-wise arithmetic without an explicit Python loop. <a href="https://numpy.org/doc/stable/user/basics.broadcasting.html">NumPy broadcasting guide</a>.</li>
+    <li>Review input and output shapes and try additional examples. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html">Scikit-learn pairwise cosine similarity</a>.</li>
+    <li>See how compatible query and document encoders supply arrays for retrieval. <a href="https://www.sbert.net/examples/sentence_transformer/applications/semantic-search/README.html">Sentence Transformers semantic search guide</a>.</li>
+    <li>Connect inner product and squared distance for indexes. <a href="https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances">Faiss documentation on metric types</a>.</li>
+    <li>Compare distance operators and see how to monitor retrieval quality. <a href="https://github.com/pgvector/pgvector#querying">pgvector query documentation</a>.</li>
+  </ul>
+</section>

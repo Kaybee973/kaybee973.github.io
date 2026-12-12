@@ -10,6 +10,7 @@
   const menu = document.querySelector("#menu-toggle");
   const announcement = document.querySelector("#announcement");
   const progressKey = "ai-engineering-lab-progress-v1";
+  const reviewLesson = "./lesson-review/";
   const phases = [
     { id: "foundations", title: "Software foundations", icon: "Py", description: "Start with the terminal, Python, databases, and HTTP." },
     { id: "ml", title: "AI & machine learning", icon: "ML", description: "Train and evaluate models, then explain how neural networks learn." },
@@ -92,6 +93,7 @@
   function renderNav() {
     navigation.innerHTML = `<div class="nav-top">
       ${navLink("Course overview", "#overview", active.name === "overview", "⌂")}
+      ${navLink("Review lesson · Vector similarity", reviewLesson, false, "↗")}
       ${navLink("AI engineering practice exam", "#assessment", active.name === "assessment", "?")}
       ${navLink("Policy simulator", "#simulator", active.name === "simulator", "✓")}
     </div>${phases.map((phase) => `<div class="nav-group">
@@ -125,6 +127,11 @@
         <div class="hero-path" aria-label="Course stages">
           ${phases.map((phase) => `<div class="path-stop"><span aria-hidden="true" class="path-icon">${phase.icon}</span><span><strong>${phase.title}</strong><small>${groupUnits(phase.id).length} lessons</small></span></div>`).join("")}
         </div>
+      </section>
+      <section class="panel panel-tinted" aria-labelledby="review-lesson-title">
+        <h2 id="review-lesson-title">Review the redesigned lesson</h2>
+        <p>Learn vector similarity through worked calculations, an interactive plot, Python and a scenario-based assessment.</p>
+        <div class="actions"><a class="button secondary" href="${reviewLesson}">Open vector similarity lesson</a></div>
       </section>
       <section aria-labelledby="path-title">
         <div class="section-head"><h2 id="path-title">Your learning path</h2><p>${countDone()} of ${units.length} lessons complete</p></div>
@@ -297,7 +304,10 @@
         <p>${typeof lastScore === "number" ? `Latest score ${lastScore}%.` : "A mock assessment result appears here after you submit an attempt."}</p>
         <div class="actions"><a class="button secondary" href="#assessment">Open practice exam</a></div>
       </section>
-      <div><button type="button" class="small-button" data-action="reset-progress">Reset browser progress</button></div>
+      <section class="panel"><h2>Redesigned lesson</h2>
+        <p><a href="${reviewLesson}#progress">View vector similarity assessment history</a></p>
+      </section>
+      <div><button type="button" class="small-button" data-action="reset-progress">Reset course progress</button></div>
     </div>`;
   }
 
@@ -519,7 +529,7 @@
       render();
       page.querySelector("#exam-topic")?.focus();
     }
-    if (button.dataset.action === "reset-progress" && window.confirm("Reset all lessons, scores, and assessment progress saved in this browser?")) {
+    if (button.dataset.action === "reset-progress" && window.confirm("Reset the original course’s lesson, score, and assessment progress saved in this browser?")) {
       state = { lessons: {}, last: null, exam: null, lastExam: null, rubric: {} };
       save();
       render();

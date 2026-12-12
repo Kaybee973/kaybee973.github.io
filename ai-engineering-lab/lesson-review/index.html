@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f2">
+  <meta name="description" content="Learn how vector similarity works, implement it in Python and diagnose retrieval failures.">
+  <title>Vector similarity for retrieval | AI Engineering Lab</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./review.css">
+  <link rel="stylesheet" href="./similarity-demo.css">
+  <script type="module" src="./review.mjs"></script>
+</head>
+<body class="lesson-review">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+  <header class="topbar">
+    <div class="topbar-inner review-topbar">
+      <a class="brand" href="../#overview">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>AI Engineering Lab</span>
+      </a>
+      <nav class="header-actions" aria-label="Review navigation">
+        <a href="#assessment">Assessment</a>
+        <a href="#progress">Progress</a>
+      </nav>
+    </div>
+  </header>
+  <div class="review-layout">
+    <aside class="review-contents" aria-label="Lesson contents">
+      <details id="lesson-contents">
+        <summary>On this page</summary>
+        <nav aria-label="On this page">
+        <a href="#prerequisites">Prerequisites</a>
+        <a href="#concepts">Vectors and embeddings</a>
+        <a href="#mechanisms">How cosine works</a>
+        <a href="#similarity-demo">Interactive plot</a>
+        <a href="#worked-examples">Worked examples</a>
+        <a href="#python-from-scratch">Python from scratch</a>
+        <a href="#professional-implementation">Batch ranking</a>
+        <a href="#production">Production diagnosis</a>
+        <a href="#revision">Revision sheet</a>
+        <a href="#exercises">Exercises</a>
+        <a href="#assessment">Assessment</a>
+        <a href="#progress">Progress</a>
+        </nav>
+      </details>
+    </aside>
+    <main id="main-content" class="review-main" tabindex="-1">
+      <div class="crumb"><a href="../#overview">Course</a><span aria-hidden="true">/</span><span>Mathematics and Statistics for AI</span></div>
+      <header class="review-heading">
+        <p class="eyebrow">Curriculum review lesson</p>
+        <h1>Vector similarity for retrieval</h1>
+        <p>Calculate cosine similarity by hand, build a Python ranker, then trace what happens when search returns the wrong evidence.</p>
+        <div class="actions">
+          <button type="button" class="button primary" id="lesson-start">Start lesson</button>
+          <a class="button secondary" href="#assessment">Go to assessment</a>
+        </div>
+      </header>
+      <article id="lesson-content" class="lesson-content review-lesson" aria-label="Lesson material">
+        <p role="status">Loading the lesson…</p>
+        <noscript><p><a href="./content/cosine-lesson.html">Read the lesson material</a>. The assessment and vector plot require JavaScript.</p></noscript>
+      </article>
+      <div id="lesson-controls" class="review-lesson-controls" hidden>
+        <label class="checkline"><input type="checkbox" id="lesson-complete"> I finished the lesson and worked through the practice.</label>
+      </div>
+      <section id="assessment" class="review-panel" aria-labelledby="assessment-title">
+        <h2 id="assessment-title">Scenario assessment</h2>
+        <p>The full assessment mixes calculation, implementation and production diagnosis. Choose a difficulty and work through fresh scenarios. Each question is worth one point. Multiple-select questions require the exact set, and numeric prompts state their rounding guidance.</p>
+        <form id="assessment-start" class="review-actions">
+          <label for="assessment-tier">Difficulty</label>
+          <select id="assessment-tier">
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+            <option value="professional">Professional</option>
+          </select>
+          <button class="button primary" type="submit">Start full assessment</button>
+          <button class="button secondary" type="button" id="revision-start" hidden>Practise weak concepts</button>
+        </form>
+        <p id="assessment-status" role="status"></p>
+        <div id="assessment-screen"></div>
+        <details class="details" id="design-practice">
+          <summary>System design exercise</summary>
+          <div id="design-screen"></div>
+        </details>
+      </section>
+      <section id="progress" class="review-panel" aria-labelledby="progress-title">
+        <h2 id="progress-title">Lesson progress</h2>
+        <p id="lesson-status" role="status">Not started</p>
+        <p id="storage-status"></p>
+        <p>To demonstrate mastery, complete the lesson, score full marks on an intermediate or higher full assessment covering all six concepts, and address any weaknesses shown by later attempts.</p>
+        <div id="progress-screen"></div>
+        <p><a href="../#progress">View existing course progress</a></p>
+      </section>
+      <footer class="review-footer">
+        <a href="../#overview">Course overview</a>
+        <a href="../#lesson/rag-indexing/notes">Continue to RAG indexing</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
