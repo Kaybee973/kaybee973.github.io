@@ -4,7 +4,7 @@
 
 Teach professional AI engineering. The learner has backend and Go experience and is developing Python, maths, statistics and machine learning skills. Build towards independent system design, implementation, evaluation, deployment and troubleshooting. Use plain English, define terms when first introduced and explain how new ideas depend on previous ones. Introduce an analogy when it helps and describe where it stops applying.
 
-Follow the 17-phase sequence in [REDESIGN_PLAN.md](REDESIGN_PLAN.md). Break fields into lessons with concrete objectives and connected topics. Introduce frameworks after the relevant concepts and foundations. Develop depth before breadth.
+Follow the 17-phase sequence in [CURRICULUM.md](CURRICULUM.md). Break fields into lessons with concrete objectives and connected topics. Introduce frameworks after the relevant concepts and foundations. Develop depth before breadth.
 
 ## Lesson structure
 
@@ -27,7 +27,7 @@ A lesson can organise this material into subsections. Every substantial lesson s
 
 ## Mathematics and Python
 
-For each new formula, name every symbol and operation. Show intermediate results, units or scales where meaningful, and explain what the final value can and cannot support. Include graded practice. For cosine similarity, teach coordinates, dot products, magnitudes, square roots and division before combining them. Apply the same method to linear algebra, probability, statistics, gradient descent, cross-entropy, softmax, attention, loss functions and evaluation metrics.
+For each new formula, name every symbol and operation. Show intermediate results, units or scales where meaningful, and interpret the final value under its assumptions. Include graded practice. For cosine similarity, teach coordinates, dot products, magnitudes, square roots, root products and division before combining them. Apply the same method to linear algebra, probability, statistics, gradient descent, cross-entropy, softmax, attention, loss functions and evaluation metrics.
 
 Explain an algorithm before implementing it. Show a small working version, identify the expensive operations and compare to a professional implementation. Check normal inputs, boundaries and invalid inputs. Include executable examples, unit tests, expected results and at least one debugging exercise for an implementation lesson. Clearly label teaching simplifications and any production assumptions.
 
@@ -35,11 +35,21 @@ Explain an algorithm before implementing it. Show a small working version, ident
 
 - Use engineering scenarios, data, code, calculations or design decisions for at least 80% of scored items. Use applied true-or-false and plausible distractors that reflect real mistakes. Mix single answer, multiple answer, numeric, code interpretation, debugging, system design and troubleshooting where appropriate.
 - Increase difficulty from beginner through intermediate and advanced to professional. Assess learned prerequisites. Give multiple-answer, units, rounding and tolerance instructions where needed. Define rubrics and sample responses for designs with more than one defensible answer.
+- Use 10–15 scored items for a substantial lesson. Use larger phase assessments covering multiple lessons and cumulative exams when enough phases are available. Check the application target for each form a learner can receive.
 - Present prompts without answer feedback during the assessment. After submission, show score and percentage, learner and expected answers, explanations and every distractor's reasoning. Show mathematical steps, revision links and targeted fresh practice for weak concepts.
 - Assign every scored item to the concepts it actually measures. Independently verify each answer, rationale and calculation. Trace code items using their stated inputs. Check ambiguous wording and boundary cases. Verify worked examples with code or independent arithmetic.
 - Retain attempt history with item and concept evidence. Never reuse an identical question on a retake in the same question set. If the available bank is exhausted, explain that and stop offering identical items. Include cumulative revision assessments using earlier and current lessons as each phase grows.
 - Treat lesson reading, lesson completion, an assessment attempt, the need for revision and demonstrated mastery as separate signals. State the mastery rule and use assessment evidence appropriate for the scope.
 
+## Content and evidence
+
+- A lesson has a stable ID, title, prerequisite references, objectives and sections with stable revision anchors. Keep its teaching material separate from UI code. Provide a local Python implementation and reproducible verification commands for practical lessons.
+- A scored item has a stable ID, lesson topic, subtopic concept, difficulty, response type, applied scenario classification, prompt, answer and explanation. Choice items include a rationale for every option. Numeric items define the accepted representation and absolute tolerance. Add a hint where it can guide the method. Link revision to the exact section and attach a worked correction to every assessed concept.
+- An assessment scope lists its concepts, required items per concept and passing threshold. Keep selected IDs and answer evidence in an immutable submission record with a timestamp, scope, kind and bank version. Preserve the expected response, submitted response and feedback so history remains readable when questions are revised.
+- Test question bank exhaustion, incorrectly answered concepts, improvement on unseen variants and the difference between completion and mastery. Preserve available legacy progress as historical evidence. Require reviewed assessment evidence for mastery in a redesigned lesson.
+
 ## Editorial review
 
 Use primary documentation, research papers and reliable educational references. Link to sources near the claims they support. Check library behavior against the documented version when it affects an example. Verify independently that the examples run, their outputs agree with the text, and the interactive controls reinforce an idea that the learner can explain or predict. Keep summary text concise and invest the space in mechanisms, practice and realistic decisions.
+
+Review each phase against a coverage matrix like [Phase 1 coverage](PHASE_01_COVERAGE.md). For each required concept, identify the teaching subsection, worked example, practical exercise when relevant and scored item IDs. Register a reviewed phase through the curriculum catalog and define its assessment scopes in content files. Add redirects for moved lesson anchors and preserve any earlier progress evidence before changing completion criteria.

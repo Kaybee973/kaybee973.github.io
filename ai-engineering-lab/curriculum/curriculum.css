@@ -1,0 +1,13 @@
+.review-layout > aside:empty { display: none; }
+.review-layout:has(> aside:empty) { grid-template-columns: minmax(0, 65rem); justify-content: center; }
+.curriculum-path { padding-inline-start: 1.6rem; }
+.curriculum-path li { padding: .7rem .35rem; }
+.curriculum-path li + li { border-top: 1px solid var(--line); }
+.curriculum-path p { margin-top: .2rem; color: var(--muted); font-size: .92rem; }
+.curriculum-lesson-list { padding-left: 1.4rem; }
+.curriculum-lesson-list li + li { margin-top: .6rem; }
+.curriculum-assessment input[type="number"] { max-width: 100%; }
+.curriculum-assessment .quiz-feedback { margin-block: 1rem; }
+.curriculum-assessment dd { margin: 0 0 .75rem; }
+.curriculum-assessment pre { white-space: pre; }
+.curriculum-assessment textarea { width: 100%; }

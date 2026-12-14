@@ -10,6 +10,7 @@
   const menu = document.querySelector("#menu-toggle");
   const announcement = document.querySelector("#announcement");
   const progressKey = "ai-engineering-lab-progress-v1";
+  const curriculum = "./curriculum/";
   const reviewLesson = "./lesson-review/";
   const phases = [
     { id: "foundations", title: "Software foundations", icon: "Py", description: "Start with the terminal, Python, databases, and HTTP." },
@@ -93,6 +94,7 @@
   function renderNav() {
     navigation.innerHTML = `<div class="nav-top">
       ${navLink("Course overview", "#overview", active.name === "overview", "⌂")}
+      ${navLink("17-phase curriculum", curriculum, false, "↗")}
       ${navLink("Review lesson · Vector similarity", reviewLesson, false, "↗")}
       ${navLink("AI engineering practice exam", "#assessment", active.name === "assessment", "?")}
       ${navLink("Policy simulator", "#simulator", active.name === "simulator", "✓")}
@@ -116,11 +118,12 @@
     return `<div class="home-stack">
       <section class="hero" data-enter aria-labelledby="course-title">
         <div>
-          <p class="eyebrow">Beginner to advanced · ${units.length} lessons</p>
+          <p class="eyebrow">AI Engineering Learning Lab</p>
           <h1 id="course-title">Learn AI engineering by building.</h1>
-          <p class="hero-intro">Start with your first Python program. Learn machine learning, RAG, fine-tuning, evaluation, and MLOps, then build and test a tool-using agent.</p>
+          <p class="hero-intro">Start with Artificial Intelligence Fundamentals in the 17-phase curriculum. Use the existing Python, machine learning, RAG, fine-tuning and production labs for hands-on practice.</p>
           <div class="actions">
-            <a class="button primary" href="${routeTo(target, resumeTab)}">${start ? "Start first lesson" : countDone() === units.length ? "Review lessons" : "Continue learning"}</a>
+            <a class="button primary" href="${curriculum}">Open the 17-phase curriculum</a>
+            <a class="button secondary" href="${routeTo(target, resumeTab)}">${start ? "Start existing labs" : countDone() === units.length ? "Review existing labs" : "Continue existing labs"}</a>
             <a class="button secondary" href="#assessment">Practice for an assessment</a>
           </div>
         </div>
@@ -134,7 +137,7 @@
         <div class="actions"><a class="button secondary" href="${reviewLesson}">Open vector similarity lesson</a></div>
       </section>
       <section aria-labelledby="path-title">
-        <div class="section-head"><h2 id="path-title">Your learning path</h2><p>${countDone()} of ${units.length} lessons complete</p></div>
+        <div class="section-head"><h2 id="path-title">Existing learning path</h2><p>${countDone()} of ${units.length} lessons complete</p></div>
         <div class="phase-grid">
           ${phases.map((phase) => {
             const group = groupUnits(phase.id);
