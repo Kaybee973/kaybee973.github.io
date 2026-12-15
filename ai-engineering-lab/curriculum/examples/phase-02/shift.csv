@@ -1,0 +1,6 @@
+ticket,queue,wait
+T1,access,2
+T2,billing,5
+T3,access,8
+T4,billing,1
+T5,access,0

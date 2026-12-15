@@ -1,3 +1,4 @@
+import { choice, truth, number } from "./question-types.mjs";
 import { addIntroTypes } from "./phase-01-intro-types-items.mjs";
 import { addLifecycleModels } from "./phase-01-lifecycle-models-items.mjs";
 import { addRisks } from "./phase-01-risks-items.mjs";
@@ -22,30 +23,6 @@ function variants(id) {
   return (variant, question) => {
     questions.push({ id: `ai01-${id}-${variant}`, topic, concept: id, applied: true, revision: { topic, anchor }, ...question });
   };
-}
-
-function choice(prompt, key, choices, explanation, settings = {}) {
-  const options = choices.map(([text, rationale], index) => ({ id: String(index + 1), text, rationale }));
-  return {
-    type: Array.isArray(key) ? "multiple" : "single",
-    difficulty: settings.scenarioType === "design" ? "advanced" : "intermediate",
-    scenarioType: "decision",
-    prompt,
-    answer: Array.isArray(key) ? key.map(String) : String(key),
-    options,
-    explanation,
-    ...settings
-  };
-}
-
-function truth(prompt, correct, whyTrue, whyFalse, explanation) {
-  return choice(prompt, correct ? 1 : 2, [["True", whyTrue], ["False", whyFalse]], explanation,
-    { type: "boolean", scenarioType: "troubleshooting" });
-}
-
-function number(prompt, answer, explanation, inputLabel = "Enter a whole number", hint) {
-  return { type: "number", difficulty: "beginner", scenarioType: "calculation", prompt, answer,
-    tolerance: 0, inputLabel, explanation, hint };
 }
 
 const contract = concept(framing, "task-contract", "Inputs, labels and decisions", "problem-contract",

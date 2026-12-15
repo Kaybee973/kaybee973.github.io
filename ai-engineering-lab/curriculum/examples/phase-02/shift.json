@@ -1,0 +1,7 @@
+[
+  {"ticket": "T1", "queue": "access", "wait": 2},
+  {"ticket": "T2", "queue": "billing", "wait": 5},
+  {"ticket": "T3", "queue": "access", "wait": 8},
+  {"ticket": "T4", "queue": "billing", "wait": 1},
+  {"ticket": "T5", "queue": "access", "wait": 0}
+]

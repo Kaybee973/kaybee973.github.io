@@ -1,7 +1,7 @@
 import { publications } from "./content/catalog.mjs";
 import { attemptsForPhase, createCurriculum, phaseStatus, previousStatus } from "./curriculum-model.mjs";
 import { roadmap } from "./content/roadmap.mjs";
-import { conceptEvidence, gradeAssessment, hasAnswer, questionCount, score, selectQuestions, usedQuestions } from "./assessment.mjs";
+import { conceptEvidence, gradeAssessment, hasAnswer, questionCount, score, sectionHistory, selectQuestions, usedQuestions } from "./assessment.mjs";
 import { createProgress } from "./progress.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -136,6 +136,16 @@ function renderScope() {
       ${lesson ? `<a href="${lessonURL(next?.id ?? phase.id)}">${escape(next?.title ?? scopeForPhase().title)}</a>` : ""}
     </footer>`;
   renderProgress();
+  if (lesson) {
+    // Keep wide examples reachable after a resize or a practice walkthrough opens.
+    const scrollers = page.querySelectorAll(".review-lesson pre, .review-lesson table");
+    const updateFocus = () => scrollers.forEach((node) => {
+      node.tabIndex = node.scrollWidth > node.clientWidth ? 0 : -1;
+    });
+    updateFocus();
+    window.addEventListener("resize", updateFocus);
+    page.addEventListener("toggle", updateFocus, true);
+  }
   if (anchor) {
     const target = byId(anchor);
     requestAnimationFrame(() => target?.scrollIntoView());
@@ -149,8 +159,9 @@ function practicalMarkup() {
     <p>${escape(practical.prompt)}</p>
     ${codeBlock(practical.cases)}
     ${practical.constraint ? `<p>${escape(practical.constraint)}</p>` : ""}
+    ${practical.tests ? `<p><a href="${escape(practical.tests)}" download>Download practical tests</a></p>` : ""}
     <form id="practical-form">
-      <label for="practical-answer">Paste your Python code and rollout decision after running your tests.</label>
+      <label for="practical-answer">${escape(practical.instructions ?? "Paste your Python code and rollout decision after running your tests.")}</label>
       <textarea id="practical-answer" required></textarea>
       <button class="button secondary" type="submit">Review against the rubric</button>
     </form>
@@ -160,7 +171,9 @@ function practicalMarkup() {
 
 function renderProgress() {
   const record = progress.read();
-  const evidence = conceptEvidence(attemptsForPhase(phase, record.attempts));
+  const phaseAttempts = attemptsForPhase(phase, record.attempts);
+  const evidence = conceptEvidence(phaseAttempts);
+  const history = sectionHistory(phaseAttempts);
   const earlier = phase.previousEdition;
   const attempts = record.attempts.filter((entry) => entry.scope === scope.id
     || (earlier && entry.bankVersion === earlier.bankVersion
@@ -176,7 +189,12 @@ function renderProgress() {
   const rows = scope.concepts.map((id) => {
     const result = evidence.get(id);
     const state = result?.improved ? "Improved" : result?.correct ? "Correct in latest attempt" : result ? "Needs revision" : "Not yet assessed";
-    return `<tr><th scope="row">${conceptLink(bank.concepts[id])}</th><td>${state}</td></tr>`;
+    const concept = bank.concepts[id];
+    const counts = Array.from(history.get(id) ?? [], ([anchor, { total, misses }]) => {
+      const section = anchor === concept.anchor ? "" : conceptLink({ ...concept, anchor, title: anchor.replaceAll("-", " ") }) + " · ";
+      return `<br>${section}${misses} missed out of ${total} across attempts`;
+    }).join("");
+    return `<tr><th scope="row">${conceptLink(concept)}</th><td>${state}${counts}</td></tr>`;
   }).join("");
   byId("history").innerHTML = `${historical ? `<p>Earlier edition progress · ${escape(historical)}</p>` : ""}<div class="review-tables"><table>
     <thead><tr><th scope="col">Concept</th><th scope="col">Latest evidence</th></tr></thead>
@@ -204,6 +222,7 @@ function responseInput(question, index) {
 function questionMarkup(question, index) {
   return `<fieldset class="question-card">
     <legend>${index + 1}. ${escape(question.prompt)}</legend>
+    ${bank.progressive ? `<p class="review-question-help">Difficulty · ${escape(question.difficulty)}</p>` : ""}
     ${codeBlock(question.code)}${responseInput(question, index)}
     ${question.hint ? `<details class="details"><summary>Hint</summary><p>${escape(question.hint)}</p></details>` : ""}
   </fieldset>`;
@@ -356,7 +375,8 @@ if (scope) {
       byId("practical-feedback").innerHTML = `<h3 id="practical-rubric" tabindex="-1">Self-review rubric</h3>
         <p>Check each criterion against your implementation and test results.</p>
         <ol>${practical.rubric.map((item) => `<li>${escape(item)}</li>`).join("")}</ol>
-        ${practical.workedDecision ? `<h4>Worked decision</h4><p>${escape(practical.workedDecision)}</p>` : ""}`;
+        ${practical.workedDecision ? `<h4>Worked decision</h4><p>${escape(practical.workedDecision)}</p>` : ""}
+        ${practical.solution ? `<p><a href="${escape(practical.solution)}" download>Compare with the reference implementation</a></p>` : ""}`;
       byId("practical-rubric").focus();
     }
   });

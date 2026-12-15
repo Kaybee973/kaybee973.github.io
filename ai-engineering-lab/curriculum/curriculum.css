@@ -11,3 +11,10 @@
 .curriculum-assessment dd { margin: 0 0 .75rem; }
 .curriculum-assessment pre { white-space: pre; }
 .curriculum-assessment textarea { width: 100%; }
+.review-main, .review-contents { overflow-wrap: anywhere; }
+.review-contents a[aria-current="page"] { background: var(--mint); font-weight: 700; }
+.review-lesson > h2 { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.review-lesson :is(pre, table):focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+@media (min-width: 56.01rem) {
+  .review-contents { max-height: calc(100dvh - 7rem); overflow-y: auto; }
+}

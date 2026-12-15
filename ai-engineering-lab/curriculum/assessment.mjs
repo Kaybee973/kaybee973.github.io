@@ -1,9 +1,26 @@
-import { checkAnswer, formatAnswer, score } from "../lesson-review/assessment.mjs";
+import { checkAnswer, formatAnswer, score, tiers } from "../lesson-review/assessment.mjs";
 
 export { score };
 
 export function usedQuestions(attempts) {
   return new Set(attempts.flatMap((attempt) => attempt.items.map((item) => item.questionId)));
+}
+
+// Derive section history from saved evidence, including attempts taken in the phase exam.
+export function sectionHistory(attempts) {
+  const byConcept = new Map();
+  for (const { items } of attempts) {
+    for (const { concept, revision, correct } of items) {
+      if (typeof revision?.anchor !== "string" || !revision.anchor) continue;
+      const sections = byConcept.get(concept) ?? new Map();
+      const result = sections.get(revision.anchor) ?? { total: 0, misses: 0 };
+      result.total++;
+      if (!correct) result.misses++;
+      sections.set(revision.anchor, result);
+      byConcept.set(concept, sections);
+    }
+  }
+  return byConcept;
 }
 
 // A concept passes the latest assessment that measured it when every item
@@ -36,16 +53,35 @@ export function questionCount(scope) {
   return scope.concepts.reduce((total, concept) => total + countFor(scope, concept), 0);
 }
 
+// A lesson pairs a trace with a harder decision where possible. In the
+// cumulative form, distribute the levels across its one-item concepts.
+function progressiveItems(available, count, index) {
+  const preferred = count === 1 ? [index % 3] : [index % 2, 2];
+  const pool = [...available];
+  const chosen = [];
+  while (pool.length && chosen.length < count) {
+    const target = preferred[chosen.length] ?? 2;
+    const distance = (item) => Math.abs(tiers.indexOf(item.difficulty) - target);
+    const best = pool.reduce((a, b) => distance(b) < distance(a) ? b : a);
+    chosen.push(best);
+    pool.splice(pool.indexOf(best), 1);
+  }
+  return chosen;
+}
+
 export function selectQuestions(bank, scope, attempts, kind) {
   const seen = usedQuestions(attempts);
   const recent = conceptEvidence(attempts);
   const candidates = scope.concepts.filter((concept) => kind === "full" || recent.get(concept)?.correct === false);
-  const selections = candidates.map((concept) => {
+  const selections = candidates.map((concept, index) => {
     const count = kind === "full" ? countFor(scope, concept) : 1;
     const questions = bank.questions.filter((item) => item.concept === concept && !seen.has(item.id));
     const section = kind === "revision" ? recent.get(concept)?.missedSection : null;
     const match = section && questions.find((item) => item.revision?.anchor === section);
     if (match) return { concept, count, items: [match] };
+    if (bank.progressive && kind === "full") {
+      return { concept, count, items: progressiveItems(questions, count, index) };
+    }
     return { concept, count, items: questions.slice(0, count) };
   });
   const unavailable = selections.filter(({ items, count }) => items.length < count).map(({ concept }) => concept);
@@ -55,6 +91,9 @@ export function selectQuestions(bank, scope, attempts, kind) {
   const rounds = Math.max(0, ...selections.map(({ items }) => items.length));
   const questions = Array.from({ length: rounds }, (_, index) => selections.flatMap(({ items }) =>
     items.slice(index, index + 1))).flat();
+  if (bank.progressive) {
+    questions.sort((a, b) => tiers.indexOf(a.difficulty) - tiers.indexOf(b.difficulty));
+  }
   return { questions, unavailable };
 }
 
