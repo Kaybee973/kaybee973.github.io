@@ -45,13 +45,13 @@ Each phase lists the prior knowledge it assumes. When a lesson lists another les
 
 | Lesson | Prerequisites | Subtopics |
 | --- | --- | --- |
-| 3.1 Data Contracts and Representations | Phase entry knowledge | Record grain, identifiers, null semantics, types, schemas and evolution, JSON, CSV and Parquet, provenance and field availability. |
-| 3.2 Relational Databases and SQL | 3.1 | Keys and cardinality, joins and nulls, grouping and window functions, row multiplication, parameter binding, transactions, indexes and query plans. |
-| 3.3 Ingestion and Incremental Processing | 3.1 and 3.2 | Batch and stream concepts, paginated extraction, checkpoints, retries, replay, event time, late arrivals, incremental watermarks, deduplication and idempotent writes. |
-| 3.4 Data Quality, Lineage and Privacy | 3.1 and 3.3 | Data profiling, missingness, schema checks, quarantine, versioned datasets, lineage, point-in-time correctness, leakage, retention and access scope. |
-| 3.5 Feature and Dataset Pipeline | 3.2–3.4 | Manual transformations, Pandas and SQL equivalents, deterministic splits and manifests, validation gates, reproducible jobs, fixture-based verification and interpreting failed quality checks. |
+| 3.1 [Data Contracts and Representations](ai-engineering-lab/curriculum/?lesson=data-contracts) | Phase entry knowledge | Record grain, identifiers, null semantics, types, schemas and evolution, JSON, CSV and Parquet, provenance and field availability. |
+| 3.2 [Relational Databases and SQL](ai-engineering-lab/curriculum/?lesson=data-sql) | 3.1 | Keys and cardinality, joins and nulls, grouping and window functions, row multiplication, parameter binding, transactions, indexes and query plans. |
+| 3.3 [Ingestion and Incremental Processing](ai-engineering-lab/curriculum/?lesson=data-ingestion) | 3.1 and 3.2 | Batch and stream concepts, paginated extraction, checkpoints, retries, replay, event time, late arrivals, incremental watermarks, deduplication and idempotent writes. |
+| 3.4 [Data Quality, Lineage and Privacy](ai-engineering-lab/curriculum/?lesson=data-quality) | 3.1 and 3.3 | Data profiling, missingness, schema checks, quarantine, versioned datasets, lineage, point-in-time correctness, leakage, retention and access scope. |
+| 3.5 [Feature and Dataset Pipeline](ai-engineering-lab/curriculum/?lesson=data-pipeline) | 3.2–3.4 | Manual transformations, Pandas and SQL equivalents, deterministic splits and manifests, validation gates, reproducible jobs, fixture-based verification and interpreting failed quality checks. |
 
-**Phase assessment.** Build a reproducible pipeline from changing support data. Reconcile join totals and prove replay safety and point-in-time correctness using a small fixture.
+**Phase assessment.** Build a reproducible pipeline from changing support data. Reconcile join totals and prove replay safety and point-in-time correctness using a small fixture. Each lesson has ten questions. The [25-question cumulative assessment and practical](ai-engineering-lab/curriculum/?lesson=03-data-engineering) use the [Phase 3 coverage matrix](PHASE_03_COVERAGE.md).
 
 ## 4. Mathematics and Statistics for AI
 

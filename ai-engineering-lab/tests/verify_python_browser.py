@@ -1,4 +1,4 @@
-"""Run with Playwright and its Chromium headless shell. No external requests."""
+"""Exercise each progressive curriculum phase in Playwright with a local Chromium shell."""
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -24,19 +24,24 @@ def local_asset(route):
 def answer(page, miss=False):
     # Select the keyed choices in the rendered controls. Submit via the keyboard.
     ids = page.evaluate("""async miss => {
-      const {phase02} = await import('./content/phase-02.mjs');
+      const {publications} = await import('./content/catalog.mjs');
+      const scope = new URL(location.href).searchParams.get('lesson');
+      const phase = publications.find(entry => entry.scopes.some(s => s.id === scope));
       const result = [];
       let missed = false;
       for (const card of document.querySelectorAll('#assessment-form fieldset')) {
         const input = card.querySelector('input');
-        const q = phase02.bank.questions.find(item => item.id === input.name);
+        const q = phase.bank.questions.find(item => item.id === input.name);
+        const wrong = miss && !missed;
+        missed = true;
         result.push(q.id);
         if (q.type === 'number') {
-          input.value = q.answer + (miss && !missed ? 1 : 0);
-          missed = true;
+          input.value = q.answer + (wrong ? 1 : 0);
         } else {
+          const key = [].concat(q.answer);
+          const incorrect = q.options.find(o => !key.includes(o.id)) ?? q.options[0];
           for (const option of card.querySelectorAll('input')) {
-            if ([].concat(q.answer).includes(option.value)) option.click();
+            if (wrong ? incorrect.id === option.value : key.includes(option.value)) option.click();
           }
         }
       }
@@ -57,8 +62,27 @@ def run(page):
     page.route("**/*", local_asset)
     page.goto(BASE)
     expect(page.locator(".curriculum-path > li")).to_have_count(17)
-    links = page.locator(".curriculum-path > li").nth(1).locator(".curriculum-lesson-list a")
-    expect(links).to_have_count(13)
+    phases = page.evaluate("""async () => {
+      const {publications} = await import('./content/catalog.mjs');
+      return publications.filter(p => p.bank.progressive).map(p => ({
+        number: Number(p.id.split('-')[0]), lessons: p.lessons.length,
+        questions: p.scopes.at(-1).concepts.length, solution: p.practical.solution
+      }));
+    }""")
+    assert phases
+    for phase in phases:
+        verify_phase(page, **phase)
+    page.goto(BASE + "?lesson=ai-learning-paradigms#threshold-example")
+    expect(page.locator("#threshold-example")).to_be_visible()
+    expect(page.locator("#learning-status")).to_have_text("Not started")
+    assert not errors, errors
+    print("Passed legacy redirect and isolation of earlier progress")
+
+
+def verify_phase(page, number, lessons, questions, solution):
+    page.goto(BASE)
+    links = page.locator(".curriculum-path > li").nth(number - 1).locator(".curriculum-lesson-list a")
+    expect(links).to_have_count(lessons + 1)
     paths = links.evaluate_all("links => links.map(link => link.href)")
     for width in (360, 1280):
         page.set_viewport_size({"width": width, "height": 720})
@@ -73,7 +97,7 @@ def run(page):
                     .every(el => el.scrollWidth <= el.clientWidth || el.tabIndex === 0)"""), path
             page.locator("[data-action=full]").press("Enter")
             expect(page.locator("#attempt-title")).to_be_focused()
-            expect(page.locator(".question-card")).to_have_count(60 if path == paths[-1] else 10)
+            expect(page.locator(".question-card")).to_have_count(questions if path == paths[-1] else 10)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (path, width)
             expect(page.locator("#assessment-screen .quiz-feedback")).to_have_count(0)
             page.locator("[data-action=leave]").press("Space")
@@ -114,20 +138,16 @@ def run(page):
     page.locator("#practical-answer").fill("    ")
     page.locator("#practical-form button").press("Enter")
     expect(page.locator("#practical-answer")).to_be_focused()
-    page.locator("#practical-answer").fill("Synthetic test run. All seven cases pass.")
+    page.locator("#practical-answer").fill("Synthetic test run for rubric visibility.")
     page.locator("#practical-form button").press("Enter")
     expect(page.locator("#practical-rubric")).to_be_focused()
-    expect(page.locator("#practical-feedback a")).to_have_attribute("href", "./examples/phase-02/shift_check.py")
+    expect(page.locator("#practical-feedback a")).to_have_attribute("href", solution)
     page.locator("[data-action=full]").press("Enter")
     exam = answer(page)
-    assert len(exam) == 60 and not seen.intersection(exam)
+    assert len(exam) == questions and not seen.intersection(exam)
     page.reload()
     expect(page.locator("#learning-status")).to_have_text("Mastered")
-    page.goto(BASE + "?lesson=ai-learning-paradigms#threshold-example")
-    expect(page.locator("#threshold-example")).to_be_visible()
-    expect(page.locator("#learning-status")).to_have_text("Not started")
-    assert not errors, errors
-    print("Passed both widths, all 13 routes, keyboard, feedback, retakes, mastery and legacy redirect")
+    print(f"Phase {number} passed both widths, {len(paths)} routes, keyboard, feedback, retakes and mastery")
 
 
 if __name__ == "__main__":

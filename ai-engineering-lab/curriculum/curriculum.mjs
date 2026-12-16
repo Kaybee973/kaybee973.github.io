@@ -159,6 +159,8 @@ function practicalMarkup() {
     <p>${escape(practical.prompt)}</p>
     ${codeBlock(practical.cases)}
     ${practical.constraint ? `<p>${escape(practical.constraint)}</p>` : ""}
+    ${practical.resources?.length ? `<ul>${practical.resources.map(({ href, label }) =>
+      `<li><a href="${escape(href)}" download>${escape(label)}</a></li>`).join("")}</ul>` : ""}
     ${practical.tests ? `<p><a href="${escape(practical.tests)}" download>Download practical tests</a></p>` : ""}
     <form id="practical-form">
       <label for="practical-answer">${escape(practical.instructions ?? "Paste your Python code and rollout decision after running your tests.")}</label>

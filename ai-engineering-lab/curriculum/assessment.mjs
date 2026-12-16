@@ -53,10 +53,10 @@ export function questionCount(scope) {
   return scope.concepts.reduce((total, concept) => total + countFor(scope, concept), 0);
 }
 
-// A lesson pairs a trace with a harder decision where possible. In the
-// cumulative form, distribute the levels across its one-item concepts.
-function progressiveItems(available, count, index) {
-  const preferred = count === 1 ? [index % 3] : [index % 2, 2];
+// Each five-section lesson ends with a professional decision when available.
+// In cumulative forms rotate through all four levels across the sections.
+function progressiveItems(available, count, index, last) {
+  const preferred = count === 1 ? [index % tiers.length] : [index % 2, last ? 3 : 2];
   const pool = [...available];
   const chosen = [];
   while (pool.length && chosen.length < count) {
@@ -80,7 +80,7 @@ export function selectQuestions(bank, scope, attempts, kind) {
     const match = section && questions.find((item) => item.revision?.anchor === section);
     if (match) return { concept, count, items: [match] };
     if (bank.progressive && kind === "full") {
-      return { concept, count, items: progressiveItems(questions, count, index) };
+      return { concept, count, items: progressiveItems(questions, count, index, index === candidates.length - 1) };
     }
     return { concept, count, items: questions.slice(0, count) };
   });
