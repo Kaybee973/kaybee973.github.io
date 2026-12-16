@@ -6,15 +6,22 @@ import { addItems } from "../curriculum/content/math-01-items.mjs";
 import { checkNumbers } from "./math-01-keys.mjs";
 import { selectQuestions } from "../curriculum/assessment.mjs";
 
-const {bank, scopes} = buildPhase("04-mathematics", "Mathematics and Statistics for AI", [[lesson, addItems]], null);
+import { lesson as vectors } from "../curriculum/content/math-02.mjs";
+import { addItems as vectorItems } from "../curriculum/content/math-02-items.mjs";
+import { checkNumbers as checkVectors } from "./math-02-keys.mjs";
 
-test("algebra fixtures independently reproduce every numerical key", () => {
-  checkNumbers(bank.questions.filter(q => q.type === "number"));
+const {bank, scopes} = buildPhase("04-mathematics", "Mathematics and Statistics for AI", [[lesson, addItems], [vectors, vectorItems]], null);
+
+test("algebra and vector fixtures independently reproduce every numerical key", () => {
+  for (const [topic, check] of [[lesson.id,checkNumbers], [vectors.id,checkVectors]]) {
+    check(bank.questions.filter(q => q.topic === topic && q.type === "number"));
+  }
 });
 
-test("algebra questions lead back to the taught operation and allow fresh assessment rounds", () => {
-  for (const concept of scopes[0].concepts) {
-    assert.ok(lesson.html.includes('id="' + concept + '"'));
+test("algebra and vector questions lead back to the taught operation and allow fresh assessment rounds", () => {
+  for (const concept of scopes.at(-1).concepts) {
+    const current = bank.concepts[concept].topic === lesson.id ? lesson : vectors;
+    assert.ok(current.html.includes('id="' + concept + '"'));
     assert.ok(bank.questions.filter(q=>q.concept===concept).length>=8);
   }
   const attempts = [];
