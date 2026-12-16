@@ -14,4 +14,6 @@ Review the working tree and preserve uncommitted work. Follow [AGENTS.md](AGENTS
 
 ## Current work
 
-Verify the Phase 3 commit is on origin/main before starting Phase 4. For Phase 4, inspect the Vector Similarity pilot, its Python exercises, the existing training lab and curriculum sections 4.1–4.8. Begin with algebra, numerical scale and vector arithmetic. Keep magnitude as a separate reassessment concept. Preserve the pilot route and its attempt history. Use the Phase 3 matrix and verification commands as a guide. Continue in curriculum order through Phase 17.
+Phase 3 is on origin/main at `b83b911`. Phase 4 is in development. Lesson 4.1 teaches signed errors, rates, timing functions, roots and capacity doublings. Its draft includes 45 applied variants across five sections. Local verification passed all 11 Python tests and both algebra JavaScript tests, including independent checks of all 24 numeric keys. Use Node 22 and Python with NumPy 2.5.5. The phase still needs its complete coverage review and browser checks before publication.
+
+Continue with 4.2 vector operations and assess magnitude independently. Use the [Vector Similarity pilot](ai-engineering-lab/lesson-review/) for 4.3, then develop the matrix, probability, statistics, experiment and gradient lessons in curriculum order. Preserve the pilot route and its attempt history. Complete and verify the cumulative practical and all eight lessons before registering Phase 4 in the catalog. Continue through Phase 17.
