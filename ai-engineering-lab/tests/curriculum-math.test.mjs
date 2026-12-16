@@ -10,17 +10,22 @@ import { lesson as vectors } from "../curriculum/content/math-02.mjs";
 import { addItems as vectorItems } from "../curriculum/content/math-02-items.mjs";
 import { checkNumbers as checkVectors } from "./math-02-keys.mjs";
 
-const {bank, scopes} = buildPhase("04-mathematics", "Mathematics and Statistics for AI", [[lesson, addItems], [vectors, vectorItems]], null);
+import { lesson as similarity } from "../curriculum/content/math-03.mjs";
+import { addItems as similarityItems } from "../curriculum/content/math-03-items.mjs";
+import { checkNumbers as checkSimilarity } from "./math-03-keys.mjs";
 
-test("algebra and vector fixtures independently reproduce every numerical key", () => {
-  for (const [topic, check] of [[lesson.id,checkNumbers], [vectors.id,checkVectors]]) {
+const lessons = [lesson, vectors, similarity];
+const {bank, scopes} = buildPhase("04-mathematics", "Mathematics and Statistics for AI", [[lesson, addItems], [vectors, vectorItems], [similarity, similarityItems]], null);
+
+test("mathematics fixtures independently reproduce every numerical key", () => {
+  for (const [topic, check] of [[lesson.id,checkNumbers], [vectors.id,checkVectors], [similarity.id,checkSimilarity]]) {
     check(bank.questions.filter(q => q.topic === topic && q.type === "number"));
   }
 });
 
-test("algebra and vector questions lead back to the taught operation and allow fresh assessment rounds", () => {
+test("mathematics questions lead back to the taught operation and allow fresh assessment rounds", () => {
   for (const concept of scopes.at(-1).concepts) {
-    const current = bank.concepts[concept].topic === lesson.id ? lesson : vectors;
+    const current = lessons.find(l => l.id === bank.concepts[concept].topic);
     assert.ok(current.html.includes('id="' + concept + '"'));
     assert.ok(bank.questions.filter(q=>q.concept===concept).length>=8);
   }
