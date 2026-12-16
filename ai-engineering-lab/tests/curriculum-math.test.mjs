@@ -14,11 +14,15 @@ import { lesson as similarity } from "../curriculum/content/math-03.mjs";
 import { addItems as similarityItems } from "../curriculum/content/math-03-items.mjs";
 import { checkNumbers as checkSimilarity } from "./math-03-keys.mjs";
 
-const lessons = [lesson, vectors, similarity];
-const {bank, scopes} = buildPhase("04-mathematics", "Mathematics and Statistics for AI", [[lesson, addItems], [vectors, vectorItems], [similarity, similarityItems]], null);
+import { lesson as matrices } from "../curriculum/content/math-04.mjs";
+import { addItems as matrixItems } from "../curriculum/content/math-04-items.mjs";
+import { checkNumbers as checkMatrices } from "./math-04-keys.mjs";
+
+const lessons = [lesson, vectors, similarity, matrices];
+const {bank, scopes} = buildPhase("04-mathematics", "Mathematics and Statistics for AI", [[lesson, addItems], [vectors, vectorItems], [similarity, similarityItems], [matrices,matrixItems]], null);
 
 test("mathematics fixtures independently reproduce every numerical key", () => {
-  for (const [topic, check] of [[lesson.id,checkNumbers], [vectors.id,checkVectors], [similarity.id,checkSimilarity]]) {
+  for (const [topic, check] of [[lesson.id,checkNumbers], [vectors.id,checkVectors], [similarity.id,checkSimilarity], [matrices.id,checkMatrices]]) {
     check(bank.questions.filter(q => q.topic === topic && q.type === "number"));
   }
 });
